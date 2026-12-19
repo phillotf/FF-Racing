@@ -56,6 +56,20 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .wbtn{min-width:90px;min-height:62px !important;font-size:28px !important}
 #tab-race.bigmap canvas.plot{height:75vh}
 #tab-race.bigmap .colL{display:none}
+.mhint{font-size:20px;font-weight:800;text-align:center;padding:6px;border:3px solid #000;border-radius:8px;margin:6px 0}
+.mhint.inv{background:#000;color:#fff}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.mtile{position:relative;border:4px solid #000;border-radius:12px;background:#fff;color:#000;padding:6px 4px;text-align:center;min-height:130px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;font:inherit}
+.mtile .n{font-size:64px;font-weight:900;line-height:1}
+.mtile .nm{font-size:15px;font-weight:800;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtile .st{font-size:15px;font-weight:800;margin-top:2px}
+.mtile.saved{background:#000;color:#fff}
+.mtile.sel{outline:6px dashed #000;outline-offset:3px}
+.mtile.holding{transform:scale(.96)}
+.mtile .tick{position:absolute;top:4px;right:8px;font-size:22px;font-weight:900}
+details.adv{margin-top:10px;border:3px solid #000;border-radius:8px;padding:6px}
+details.adv summary{font-size:18px;font-weight:900;padding:6px}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
 .windrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -87,6 +101,10 @@ th{background:#000;color:#fff}
   main{padding:5px;display:flex;flex-direction:column}
   #tab-race.active,#tab-start.active{display:grid;grid-template-columns:57% 1fr;gap:6px;flex:1;min-height:0}
   #tab-race.active{grid-template-columns:47% 1fr}
+  #tab-marks.active{display:grid;grid-template-columns:50% 1fr;gap:8px;flex:1;min-height:0}
+  #tab-marks .colL{overflow-y:auto}
+  #tab-marks .colR canvas.plot{flex:1;height:auto}
+  .mtile{min-height:110px}.mtile .n{font-size:54px}
   #tab-race.active.bigmap{grid-template-columns:1fr}
   #tab-race.bigmap .colL{display:none}
   .colL,.colR{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
@@ -261,18 +279,25 @@ th{background:#000;color:#fff}
 
 <!-- ===================== MARKS ===================== -->
 <section id="tab-marks" class="tab">
-  <h2>Marks</h2>
-  <div class="row wrap"><button class="b inv grow" data-act="newRace">New race – clear marks &amp; start line</button></div>
-  <div class="small">The buoys move every race. “Here now” saves your position as you pass the buoy. “Average 10 s” is more accurate if you can hold position next to it. You can also type or paste coordinates.</div>
-  <div id="markList"></div>
+ <div class="colL">
+  <div class="row wrap"><button class="b inv grow" data-act="newRace">New race – clear all marks</button></div>
+  <div id="markHint" class="mhint">Sail past a buoy and <b>tap its number</b> to save it.</div>
+  <div id="markGrid" class="mgrid"></div>
   <div class="row wrap">
-    <button class="b grow" data-act="addMark">+ Add mark</button>
-    <button class="b grow" data-act="delMark">− Remove last</button>
+    <button class="b grow" data-act="placeMode" id="placeBtn">📍 Place on map</button>
+    <button class="b" data-act="addMark">+ Mark</button>
+    <button class="b" data-act="delMark">− Mark</button>
   </div>
+  <details class="adv">
+    <summary>Names, coordinates &amp; more</summary>
+    <div class="small">“Average 10 s” is more accurate if you can stay next to the buoy. You can also type or paste coordinates.</div>
+    <div id="markList"></div>
+    <div class="row wrap"><button class="b grow" data-act="demoMarks">Load demo marks</button></div>
+  </details>
+ </div>
+ <div class="colR">
   <canvas id="plotMarks" class="plot"></canvas>
-  <div class="row wrap">
-    <button class="b grow" data-act="demoMarks">Load demo marks</button>
-  </div>
+ </div>
 </section>
 
 <!-- ===================== SETUP ===================== -->
@@ -769,7 +794,7 @@ function drawBoat(ctx, s, dirV, rotA) {
   ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('wind', s.x + w.x * (from + 12), s.y + w.y * (from + 12)); ctx.textBaseline = 'alphabetic';
 }
-function drawPlot(cv) {
+function drawPlot(cv, opt = {}) {
   if (!cv || !cv.offsetParent) return;
   const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1;
   const W = cv.clientWidth, H = cv.clientHeight;
@@ -786,8 +811,10 @@ function drawPlot(cv) {
   const P = pts.map(p => rot(toXY(p, o)));
   let x0 = Math.min(...P.map(p => p.x)), x1 = Math.max(...P.map(p => p.x)), y0 = Math.min(...P.map(p => p.y)), y1 = Math.max(...P.map(p => p.y));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  const k = Math.min((W - 90) / Math.max(x1 - x0, 60), (H - 130) / Math.max(y1 - y0, 60));
+  const mn = opt.min || 150;
+  const k = Math.min((W - 90) / Math.max(x1 - x0, mn), (H - 130) / Math.max(y1 - y0, mn));
   const scr = p => { const v = rot(toXY(p, o)); return { x: W / 2 + (v.x - cx) * k, y: H / 2 + 14 - (v.y - cy) * k }; };
+  cv._tf = { o, phi, cx, cy, k, W, H };
   const dirV = b => { const a = rad(b - rotA); return { x: Math.sin(a), y: -Math.cos(a) }; };
 
   // course (one lap)
@@ -813,7 +840,7 @@ function drawPlot(cv) {
     ctx.fillText('PIN', a.x, a.y - 10); ctx.fillText('BOAT', b.x, b.y - 10);
   }
   // laylines from the next mark (beats and runs)
-  if (tgt0 && leg0 && leg0.type !== 'finish') {
+  if (!opt.simple && tgt0 && leg0 && leg0.type !== 'finish') {
     const from = pos || (lineOK() ? mid(S.line.boat, S.line.pin) : null);
     const rel = from ? Math.abs(n180(brg(from, tgt0) - S.wind)) : 0;
     let hs = null;
@@ -835,19 +862,21 @@ function drawPlot(cv) {
   }
   // current leg line
   const leg = legAt(RUN.leg), tgt = legTarget(leg);
-  if (pos && tgt) { const a = scr(pos), b = scr(tgt); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+  if (!opt.simple && pos && tgt) { const a = scr(pos), b = scr(tgt); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   // marks
-  S.marks.forEach((m, i) => {
+  const drawMarks = () => S.marks.forEach((m, i) => {
     if (!markOK(m)) return;
-    const s = scr(m), isNext = leg && leg.type !== 'finish' && leg.i === i;
+    const s = scr(m), isNext = !opt.simple && leg && leg.type !== 'finish' && leg.i === i;
     ctx.beginPath(); ctx.arc(s.x, s.y, 15, 0, Math.PI * 2);
     ctx.fillStyle = isNext ? '#000' : '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
     ctx.fillStyle = isNext ? '#fff' : '#000'; ctx.font = '900 17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(i + 1), s.x, s.y + 1); ctx.textBaseline = 'alphabetic';
     if (isNext) { ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(18, S.radius * k), 0, Math.PI * 2); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
   });
-  // boat
+  drawMarks();
+  // boat (in the marks view, marks are drawn on top so their numbers stay visible)
   if (pos) drawBoat(ctx, scr(pos), dirV, rotA);
+  if (opt.simple) drawMarks();
   // wind arrow + north
   const wd = dirV(S.wind + 180), ax = 40, ay = 46;
   ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 4;
@@ -988,8 +1017,9 @@ function renderMarksLive() {
     if (e) e.textContent = (pos && markOK(m)) ? `${fmtDist(dist(pos, m)).join(' ')} · ${fmtDeg(brg(pos, m))}°` : (markOK(m) ? 'saved' : 'not set');
     const ab = document.getElementById('ab' + i);
     if (ab) ab.textContent = (avgJob && avgJob.i === i) ? `Saving… ${Math.max(0, Math.ceil((avgJob.until - Date.now()) / 1000))} s` : 'Average 10 s';
+    const st = document.getElementById('ms' + i); if (st) { const v = markStatus(i); if (st.textContent !== v) st.textContent = v; }
   });
-  drawPlot($('#plotMarks'));
+  drawPlot($('#plotMarks'), { simple: true, min: 600 });
 }
 function render() {
   renderStatus();
@@ -1000,7 +1030,77 @@ function render() {
 
 /* ---------- builders ---------- */
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+let placeSel = null, placeMode = false, mHold = null;
+function markStatus(i) {
+  const m = S.marks[i];
+  if (avgJob && avgJob.i === i) return 'saving… ' + Math.max(0, Math.ceil((avgJob.until - Date.now()) / 1000)) + ' s';
+  if (!markOK(m)) return placeMode ? 'tap, then map' : 'TAP TO SAVE';
+  return pos ? fmtDist(dist(pos, m)).join(' ') + ' · ' + fmtDeg(brg(pos, m)) + '°' : 'saved';
+}
+function buildMarkGrid() {
+  $('#markGrid').innerHTML = S.marks.map((m, i) => `
+    <button class="mtile${markOK(m) ? ' saved' : ''}${placeSel === i ? ' sel' : ''}" data-mi="${i}">
+      ${markOK(m) ? '<span class="tick">✓</span>' : ''}
+      <span class="n">${i + 1}</span><span class="nm">${esc(m.name)}</span><span class="st" id="ms${i}">${markStatus(i)}</span>
+    </button>`).join('');
+  const saved = S.marks.filter(markOK).length;
+  const h = $('#markHint');
+  h.classList.toggle('inv', placeMode);
+  h.innerHTML = placeMode ? (placeSel == null ? 'Tap a <b>number</b>, then tap the buoy’s spot <b>on the map</b>' : `Now tap <b>on the map</b> where mark ${placeSel + 1} is`)
+    : saved === 0 ? 'Sail past a buoy and <b>tap its number</b> to save it.'
+    : `${saved} of ${S.marks.length} saved · hold a black one for 1 s to move it`;
+  setT('placeBtn', placeMode ? '✕ Stop placing' : '📍 Place on map');
+  $('#placeBtn').classList.toggle('inv', placeMode);
+}
+function saveMarkHere(i) {
+  if (!pos) { toast('No GPS fix yet'); return; }
+  S.marks[i].lat = +pos.lat.toFixed(6); S.marks[i].lon = +pos.lon.toFixed(6); save();
+  ensureAudio(); beep(1300, 150); buzz([80]);
+  toast(`Mark ${i + 1} saved (±${Math.round(pos.acc)} m)`); buildMarks();
+}
+(function () {
+  const g = $('#markGrid');
+  g.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.mtile'); if (!t) return;
+    const i = +t.dataset.mi;
+    if (placeMode) return;
+    if (markOK(S.marks[i])) {
+      t.classList.add('holding');
+      mHold = { i, done: false, timer: setTimeout(() => { mHold.done = true; t.classList.remove('holding'); saveMarkHere(i); }, 1000) };
+    } else mHold = { i, done: false, timer: null };
+  });
+  const end = (e, fire) => {
+    if (!mHold) return;
+    const h = mHold; mHold = null; clearTimeout(h.timer);
+    g.querySelectorAll('.holding').forEach(x => x.classList.remove('holding'));
+    if (!fire || h.done) return;
+    if (!markOK(S.marks[h.i])) saveMarkHere(h.i);
+    else toast(`Hold for 1 s to move mark ${h.i + 1} to here`);
+  };
+  g.addEventListener('pointerup', e => end(e, true));
+  g.addEventListener('pointerleave', e => end(e, false));
+  g.addEventListener('pointercancel', e => end(e, false));
+  g.addEventListener('click', e => {
+    const t = e.target.closest('.mtile'); if (!t || !placeMode) return;
+    placeSel = +t.dataset.mi; buildMarkGrid();
+  });
+  g.addEventListener('contextmenu', e => e.preventDefault());
+  // tap on the map to place the selected mark
+  $('#plotMarks').addEventListener('click', e => {
+    if (!placeMode || placeSel == null) return;
+    const cv = $('#plotMarks'), tf = cv._tf; if (!tf) { toast('Map needs GPS or a saved mark first'); return; }
+    const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const vx = (sx - tf.W / 2) / tf.k + tf.cx, vy = -(sy - tf.H / 2 - 14) / tf.k + tf.cy;
+    const c = Math.cos(-tf.phi), sn = Math.sin(-tf.phi);
+    const p = fromXY({ x: vx * c - vy * sn, y: vx * sn + vy * c }, tf.o);
+    const i = placeSel; S.marks[i].lat = +p.lat.toFixed(6); S.marks[i].lon = +p.lon.toFixed(6); save();
+    beep(1300, 120); toast(`Mark ${i + 1} placed on the map`);
+    const next = S.marks.findIndex((m, j) => j > i && !markOK(m)); placeSel = next >= 0 ? next : null;
+    buildMarks();
+  });
+})();
 function buildMarks() {
+  buildMarkGrid();
   $('#markList').innerHTML = S.marks.map((m, i) => `
     <div class="mrow">
       <div class="top"><div class="mnum">${i + 1}</div>
@@ -1115,6 +1215,7 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
+    case 'placeMode': placeMode = !placeMode; placeSel = placeMode ? S.marks.findIndex(m => !markOK(m)) : null; if (placeSel < 0) placeSel = placeMode ? 0 : null; buildMarkGrid(); break;
     case 'bigMap': {
       const t = $('#tab-race'); t.classList.toggle('bigmap'); setT('bigMapBtn', t.classList.contains('bigmap') ? '⤡ Numbers' : '⤢ Big map'); setTimeout(render, 50); break;
     }
