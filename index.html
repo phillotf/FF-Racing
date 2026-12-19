@@ -292,7 +292,7 @@ th{background:#000;color:#fff}
   <div id="mkMain" class="mkpane">
     <button class="b inv mksave" data-act="mkStart">📍 I'M AT A BUOY<br><small>tap to save it</small></button>
     <div id="mkChips" class="mkchips"></div>
-    <button class="b mknew" data-act="newRace">New race – clear all buoys</button>
+    <button class="b mknew" data-act="clearBuoys">Clear all buoys…</button>
   </div>
   <!-- step 1: number -->
   <div id="mkNum" class="mkpane hidden">
@@ -339,7 +339,7 @@ th{background:#000;color:#fff}
   <input id="fileIn" type="file" accept=".json,application/json" class="hidden">
   <h2>How to use</h2>
   <div class="help">
-    <p><b>1. Buoys:</b> they move every race. Before the start, open MARKS, press “New race”, then as you pass each buoy tap <b>I'M AT A BUOY</b>, its number (1–9) and its colour. Hold a buoy for 1 s to delete it.</p>
+    <p><b>1. Buoys:</b> as you pass each buoy tap <b>I'M AT A BUOY</b>, its number (1–9) and its colour. They stay saved for all the races that day. Saving a number again replaces it, holding a buoy for 1 s deletes it, and “Clear all buoys…” deletes them all (it asks first).</p>
     <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
     <p><b>3. Course:</b> type the order from the board, for example <b>1-3-2-5</b>, and choose Timed (45 min) or Pursuit. The course repeats until the time is up.</p>
     <p><b>4. Start:</b> for a pursuit race, Start counts down to the first start, then to your own start. Ping the committee boat and the pin as you sail past each end. Press Start when the 5‑minute signal goes, and use “Sync min” to round to the nearest minute when you hear a signal. At 0:00 the app switches to the Race screen and starts recording your track.</p>
@@ -1214,10 +1214,10 @@ document.addEventListener('click', e => {
     case 'typeTimed': S.raceType = 'timed'; save(); buildCourse(); break;
     case 'typePursuit': S.raceType = 'pursuit'; save(); buildCourse(); break;
     case 'goFinish': RUN.toFinish = !RUN.toFinish; resetZone(); saveRun(); break;
-    case 'newRace':
-      if (confirm('Start a new race? This clears all marks, the start line, the timer and the track.')) {
-        S.marks.forEach(m => { m.lat = null; m.lon = null; m.color = null; }); S.line = { boat: null, pin: null }; save();
-        RUN = clone(RUNDEF); resetZone(); saveRun(); buildMarks(); toast('New race – save the marks as you pass them');
+    case 'clearBuoys':
+      if (!S.marks.some(markOK)) { toast('No buoys saved'); break; }
+      if (confirm('Delete ALL saved buoys? (Only do this when the course has been moved.)')) {
+        S.marks.forEach(m => { m.lat = null; m.lon = null; m.color = null; }); save(); buildMarks(); toast('All buoys cleared');
       }
       break;
     case 'resetLegs': RUN.leg = 0; RUN.toFinish = false; resetZone(); saveRun(); buildCourse(); break;
