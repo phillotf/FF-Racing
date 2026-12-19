@@ -23,7 +23,7 @@ nav button.on{background:#000;color:#fff}
 h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 @media (orientation:landscape){.grid{grid-template-columns:1fr 1fr 1fr}}
-.tile{border:3px solid #000;border-radius:8px;padding:2px 6px 4px;text-align:center;min-width:0}
+.tile{border:3px solid #000;border-radius:8px;padding:2px 6px 4px;text-align:center;min-width:0;overflow:hidden}
 .tile .lbl{font-size:15px;font-weight:900;letter-spacing:.06em}
 .tile .val{font-size:clamp(40px,12vw,92px);font-weight:900;line-height:1.02;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
 .tile .unit{font-size:15px;font-weight:700}
@@ -54,11 +54,13 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .prebig{font-size:clamp(70px,22vw,160px) !important}
 .val.mid{font-size:clamp(28px,8vw,56px) !important}
 .wbtn{min-width:90px;min-height:62px !important;font-size:28px !important}
+#tab-race.bigmap canvas.plot{height:75vh}
+#tab-race.bigmap .colL{display:none}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
 .windrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .windrow .wv{font-size:24px;font-weight:900;padding:0 6px}
-canvas.plot{width:100%;height:46vh;border:3px solid #000;border-radius:8px;display:block;margin-top:6px;background:#fff}
+canvas.plot{width:100%;height:58vh;border:3px solid #000;border-radius:8px;display:block;margin-top:6px;background:#fff}
 .bigclock{font-size:clamp(90px,30vw,220px);font-weight:900;text-align:center;line-height:1;font-variant-numeric:tabular-nums;border:3px solid #000;border-radius:10px;margin-bottom:6px}
 .alert{background:#000;color:#fff;font-size:34px;font-weight:900;text-align:center;padding:8px;border-radius:8px;margin:6px 0}
 .hidden{display:none !important}
@@ -84,6 +86,9 @@ th{background:#000;color:#fff}
   nav button{padding:8px 2px;font-size:16px}
   main{padding:5px;display:flex;flex-direction:column}
   #tab-race.active,#tab-start.active{display:grid;grid-template-columns:57% 1fr;gap:6px;flex:1;min-height:0}
+  #tab-race.active{grid-template-columns:47% 1fr}
+  #tab-race.active.bigmap{grid-template-columns:1fr}
+  #tab-race.bigmap .colL{display:none}
   .colL,.colR{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
   #tab-race .nextbar{margin:0}
   #tab-race .nextname{font-size:clamp(20px,6vh,40px)}
@@ -188,6 +193,7 @@ th{background:#000;color:#fff}
     <button class="b grow" data-act="goFinish" id="goFinBtn">Go to finish</button>
     <button class="b grow" data-act="finishHint" id="finBtn">Hold to finish</button>
     <button class="b grow" data-act="gpx">Save GPX</button>
+    <button class="b grow" data-act="bigMap" id="bigMapBtn">⤢ Big map</button>
   </div>
  </div>
 </section>
@@ -1052,7 +1058,7 @@ function toast(msg) {
   const e = $('#toast'); e.textContent = msg; e.classList.remove('hidden');
   clearTimeout(toastT); toastT = setTimeout(() => e.classList.add('hidden'), 3000);
 }
-function setWind(w) { S.wind = n360(Math.round(w)); save(); tackHist = []; tackSide = null; lhRef = { S: null, P: null }; if (activeTab === 'setup') $('#sWind').value = S.wind; }
+function setWind(w) { S.wind = n360(Math.round(w)); save(); if (S.plotUp === 'wind' && activeTab === 'race') toast('Wind ' + fmtDeg(S.wind) + '° – map turned so the wind stays at the top'); tackHist = []; tackSide = null; lhRef = { S: null, P: null }; if (activeTab === 'setup') $('#sWind').value = S.wind; }
 function download(name, text, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -1109,6 +1115,9 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
+    case 'bigMap': {
+      const t = $('#tab-race'); t.classList.toggle('bigmap'); setT('bigMapBtn', t.classList.contains('bigmap') ? '⤡ Numbers' : '⤢ Big map'); setTimeout(render, 50); break;
+    }
     case 'plotMode': S.plotUp = S.plotUp === 'wind' ? 'boat' : S.plotUp === 'boat' ? 'north' : 'wind'; save(); break;
     case 'gpx': exportGPX(); break;
     case 'cdStart': startCountdown(S.cdMin * 60); break;
