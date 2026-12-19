@@ -785,6 +785,17 @@ function renderLH() {
   const r = Math.round(lh), ref = lhRef[tackSide] != null ? ' (ref)' : '';
   setT('lhTxt', Math.abs(r) < 2 ? 'ON AVERAGE' + ref : (r > 0 ? 'LIFT ' + r + '°' : 'HEADER ' + (-r) + '°') + ref);
 }
+// how well you are sailing the best angle: upwind 'up' (e.g. 45°), downwind 'downTWA' (e.g. 150°)
+function targetStatus() {
+  const ps = pointOfSail(); if (!ps) return null;
+  const a = ps.a, tol = 4;
+  if (curLegKind === 'Reach' && a >= 30) return { kind: 'reach', d: 0, text: 'REACH – SAIL TO MARK', short: 'REACHING' };
+  if (a < 30) return { kind: 'nogo', text: 'IN THE NO-GO ZONE', short: 'NO-GO', d: a - 30 };
+  if (a < 75) { const d = a - S.up; return { kind: 'up', d, text: Math.abs(d) <= tol ? 'ON TARGET' : d < 0 ? `PINCHING ${Math.round(-d)}°` : `FOOTING ${Math.round(d)}°`, short: Math.abs(d) <= tol ? 'ON TARGET' : d < 0 ? 'PINCHING' : 'FOOTING' }; }
+  if (a > 120) { const d = a - S.downTWA; return { kind: 'down', d, text: Math.abs(d) <= tol + 2 ? 'ON TARGET' : d < 0 ? `TOO HIGH ${Math.round(-d)}°` : `TOO LOW ${Math.round(d)}°`, short: Math.abs(d) <= tol + 2 ? 'ON TARGET' : d < 0 ? 'TOO HIGH' : 'TOO LOW' }; }
+  return { kind: 'reach', d: 0, text: 'REACHING', short: 'REACHING' };
+}
+let noGoWas = false, curLegKind = null;
 function legType(b) {
   const rel = Math.abs(n180(b - S.wind));
   return rel <= S.up + 8 ? 'Beat' : rel >= S.downTWA - 8 ? 'Run' : 'Reach';
@@ -825,9 +836,13 @@ function drawBoat(ctx, s, dirV, rotA) {
   sail(L * 0.15, L * 0.95, ang, 4.5 * big);                // main from the mast
   ctx.beginPath(); ctx.arc(P(L * 0.15, 0).x, P(L * 0.15, 0).y, 3.5 * big, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
   // wind beside the boat: three bold streaks coming from the wind side, pointing at the boat
-  const w = dirV(S.wind), pw = { x: -w.y, y: w.x }, from = 125 * big, to = 64 * big;
+  const w = dirV(S.wind), pw = { x: -w.y, y: w.x }, cw = ctx.canvas.clientWidth, ch = ctx.canvas.clientHeight;
+  let from = 125 * big, to = 64 * big;
+  const inside = d => { const x = s.x + w.x * d, y = s.y + w.y * d; return x > 70 && x < cw - 20 && y > 48 && y < ch - 20; };
+  while (from > to + 30 && !inside(from + 16 * big)) from -= 6;
+  if (!inside(from)) { from = 0; }
   ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineCap = 'round';
-  [[-16, 0.75], [0, 1], [16, 0.75]].forEach(([off, f]) => {
+  if (from) [[-16, 0.75], [0, 1], [16, 0.75]].forEach(([off, f]) => {
     const ox = pw.x * off * big, oy = pw.y * off * big, fr = to + (from - to) * f;
     const a0 = { x: s.x + w.x * fr + ox, y: s.y + w.y * fr + oy }, a1 = { x: s.x + w.x * to + ox, y: s.y + w.y * to + oy };
     ctx.lineWidth = off === 0 ? 5 : 3; ctx.setLineDash(off === 0 ? [] : [10, 6]);
@@ -840,57 +855,96 @@ function drawBoat(ctx, s, dirV, rotA) {
     }
   });
   ctx.lineCap = 'butt';
-  const lp = { x: s.x + w.x * (from + 16 * big), y: s.y + w.y * (from + 16 * big) };
-  ctx.font = '900 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const lw = ctx.measureText('WIND').width + 10; ctx.fillStyle = '#000'; ctx.fillRect(lp.x - lw / 2, lp.y - 10, lw, 20);
-  ctx.fillStyle = '#fff'; ctx.fillText('WIND', lp.x, lp.y + 1); ctx.textBaseline = 'alphabetic';
+  if (from) {
+    const lp = { x: s.x + w.x * (from + 16 * big), y: s.y + w.y * (from + 16 * big) };
+    ctx.font = '900 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const lw = ctx.measureText('WIND').width + 10; ctx.fillStyle = '#000'; ctx.fillRect(lp.x - lw / 2, lp.y - 10, lw, 20);
+    ctx.fillStyle = '#fff'; ctx.fillText('WIND', lp.x, lp.y + 1); ctx.textBaseline = 'alphabetic';
+  }
 }
 /* Point-of-sail dial: boat fixed pointing up, wind arrow round the outside, zones shaded */
-function drawPosDial(ctx, cx, cy, R) {
-  const mv = moving(), rel = mv ? n180(S.wind - cog) : null;   // where the wind comes from, relative to the bow (+ = starboard)
+function drawPosDial(ctx, cx, cy, R, top) {
+  const mv = moving(), rel = mv ? n180(S.wind - cog) : null;   // wind direction relative to the bow (+ = starboard side)
   const P = (a, r) => ({ x: cx + Math.sin(rad(a)) * r, y: cy - Math.cos(rad(a)) * r });
+  const ps = pointOfSail(), ts = targetStatus();
   ctx.save();
+  // big TWA and tack above the dial
+  ctx.fillStyle = '#000'; ctx.textAlign = 'center';
+  ctx.font = '800 12px system-ui'; ctx.fillText('WIND ANGLE', cx, top + 12);
+  ctx.font = '900 ' + Math.round(R * 0.62) + 'px system-ui'; ctx.fillText(ps ? Math.round(ps.a) + '°' : '––', cx, top + 14 + R * 0.6);
+  ctx.font = '900 16px system-ui'; ctx.fillText(ps ? (ps.side === 'STBD' ? 'STARBOARD' : 'PORT') : '', cx, top + 34 + R * 0.6);
+  // dial face (flashes when in the no-go zone)
+  const nogo = !!(ps && ps.nogo), flash = nogo && (Math.floor(Date.now() / 400) % 2 === 0);
   ctx.beginPath(); ctx.arc(cx, cy, R + 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+  ctx.lineWidth = flash ? 8 : 3; ctx.strokeStyle = '#000'; ctx.stroke();
   if (mv) {
-    // zones measured from the wind: no-go, close-hauled, reaching, running
     const zones = [[0, 30, '#000'], [30, 55, '#777'], [55, 150, '#d6d6d6'], [150, 180, '#fff']];
-    const a = Math.abs(rel);
     for (const [z0, z1, col] of zones) for (const sgn of [1, -1]) {
       const s0 = rel + sgn * z0, s1 = rel + sgn * z1;
       ctx.beginPath(); ctx.moveTo(cx, cy);
-      const st = rad(Math.min(s0, s1) - 90), en = rad(Math.max(s0, s1) - 90);
-      ctx.arc(cx, cy, R, st, en); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+      ctx.arc(cx, cy, R, rad(Math.min(s0, s1) - 90), rad(Math.max(s0, s1) - 90)); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
     }
-    // the bow sits in one zone: outline the boat's own heading line
-    ctx.strokeStyle = a < 30 ? '#fff' : '#000';
+    // zone labels on the side the bow is on
+    const side = rel > 0 ? -1 : 1;
+    ctx.font = '800 9px system-ui'; ctx.textBaseline = 'middle';
+    [[15, 'NO GO', '#fff'], [43, 'CLOSE', '#fff'], [100, 'REACH', '#000'], [165, 'RUN', '#000']].forEach(([a, t, c]) => {
+      const q = P(rel + side * a, R * 0.8); ctx.fillStyle = c; ctx.fillText(t, q.x, q.y);
+    });
+    ctx.textBaseline = 'alphabetic';
+    // target ticks: where the bow should point for the best angle
+    const tgt = Math.abs(rel) < 90 ? S.up : S.downTWA;
+    for (const sgn of [1, -1]) {
+      const ta = rel + sgn * tgt, o = P(ta, R + 3), i = P(ta, R - 14);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(i.x, i.y); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(i.x, i.y); ctx.stroke();
+    }
+    // ghost of the other tack / gybe
+    const a = Math.abs(rel), stbd = rel > 0;
+    let other = null, lab = '';
+    if (a < 75) { other = stbd ? S.wind + S.up : S.wind - S.up; lab = 'TACK'; }
+    else if (a > 120) { other = stbd ? S.wind + S.downTWA : S.wind - S.downTWA; lab = 'GYBE'; }
+    if (other != null) {
+      const ga = n180(other - cog), g = P(ga, R * 0.92);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(g.x, g.y); ctx.stroke(); ctx.setLineDash([]);
+      const gl = P(ga, R * 0.55); ctx.font = '900 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const w = ctx.measureText(lab).width + 6; ctx.fillStyle = '#fff'; ctx.fillRect(gl.x - w / 2, gl.y - 7, w, 14);
+      ctx.fillStyle = '#000'; ctx.fillText(lab, gl.x, gl.y); ctx.textBaseline = 'alphabetic';
+    }
   }
-  // compass-free boat in the middle, pointing up
-  const L = R * 0.55, B = R * 0.2;
+  // boat in the middle, pointing up, with a heading line to the rim
+  const L = R * 0.5, B = R * 0.18;
+  if (mv) { ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy - L); ctx.lineTo(cx, cy - R); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(cx, cy - L);
   ctx.bezierCurveTo(cx + B * 1.2, cy - L * 0.3, cx + B * 1.1, cy + L * 0.3, cx + B * 0.8, cy + L * 0.7);
   ctx.lineTo(cx - B * 0.8, cy + L * 0.7);
   ctx.bezierCurveTo(cx - B * 1.1, cy + L * 0.3, cx - B * 1.2, cy - L * 0.3, cx, cy - L);
   ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#000'; ctx.stroke();
   if (mv) {
-    // sail eased to leeward
     const ang = Math.max(4, Math.min(85, (Math.abs(rel) - 35) / 145 * 85 + 4)), lee = rel > 0 ? -1 : 1;
     const mx = cx, my = cy - L * 0.15, len = L * 0.75;
     ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.sin(rad(ang)) * len * lee, my + Math.cos(rad(ang)) * len);
     ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
-    // wind arrow outside the dial, pointing in at the boat
+    // wind arrow outside the dial, pointing in
     const o = P(rel, R + 30), i = P(rel, R + 3), hx = Math.sin(rad(rel)), hy = -Math.cos(rad(rel));
     ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(i.x + hx * 10, i.y + hy * 10); ctx.stroke(); ctx.lineCap = 'butt';
     ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(i.x, i.y);
     ctx.lineTo(i.x + hx * 14 - hy * 9, i.y + hy * 14 + hx * 9); ctx.lineTo(i.x + hx * 14 + hy * 9, i.y + hy * 14 - hx * 9); ctx.closePath(); ctx.fill();
   }
-  // label under the dial
-  const ps = pointOfSail();
-  ctx.font = '900 15px system-ui'; ctx.textAlign = 'center';
+  // labels under the dial: point of sail, then target status
+  ctx.textAlign = 'center';
+  ctx.font = '900 15px system-ui';
   const txt = ps ? ps.name : 'NEEDS SPEED', tw = ctx.measureText(txt).width + 12;
-  ctx.fillStyle = '#000'; ctx.fillRect(cx - tw / 2, cy + R + 8, tw, 22);
-  ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + R + 24);
+  ctx.fillStyle = '#000'; ctx.fillRect(cx - tw / 2, cy + R + 10, tw, 22);
+  ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + R + 26);
+  if (ts) {
+    ctx.font = '900 14px system-ui';
+    const t2 = ts.short, w2 = ctx.measureText(t2).width + 12, on = t2 === 'ON TARGET';
+    ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.fillStyle = on ? '#fff' : '#000';
+    ctx.fillRect(cx - w2 / 2, cy + R + 36, w2, 20); ctx.strokeRect(cx - w2 / 2, cy + R + 36, w2, 20);
+    ctx.fillStyle = on ? '#000' : '#fff'; ctx.fillText(t2, cx, cy + R + 51);
+  }
   ctx.restore();
 }
 function drawPlot(cv, opt = {}) {
@@ -912,7 +966,7 @@ function drawPlot(cv, opt = {}) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const mn = opt.min || 150;
   // on the race map keep a clear strip on the left for the point-of-sail dial, so it never covers buoys
-  const R0 = Math.max(40, Math.min(58, Math.min(W, H) * 0.11)), res = opt.dial ? 2 * R0 + 56 : 0;
+  const R0 = Math.max(40, Math.min(72, Math.min(W, H) * 0.11)), res = opt.dial ? 2 * R0 + 56 : 0;
   const k = Math.min((W - 90 - res) / Math.max(x1 - x0, mn), (H - 130) / Math.max(y1 - y0, mn));
   const xm = W / 2 + res / 2;
   const scr = p => { const v = rot(toXY(p, o)); return { x: xm + (v.x - cx) * k, y: H / 2 + 14 - (v.y - cy) * k }; };
@@ -984,7 +1038,8 @@ function drawPlot(cv, opt = {}) {
   if (opt.dial) {
     ctx.fillStyle = '#fff'; ctx.fillRect(3, 24, res - 6, H - 30);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(res, 30); ctx.lineTo(res, H - 8); ctx.stroke();
-    drawPosDial(ctx, res / 2, H - R0 - 52, R0);
+    const topY = Math.max(30, H / 2 - R0 - 120), cyD = Math.min(H - R0 - 66, topY + R0 * 0.6 + 50 + R0 + 30);
+    drawPosDial(ctx, res / 2, cyD, R0, topY);
     ctx.fillStyle = '#000'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
   } else {
     const wd = dirV(S.wind + 180), ax = 40, ay = 46;
@@ -1074,10 +1129,15 @@ function renderRace() {
   setT('vVmg', vmg == null ? '--' : (vmg * KN).toFixed(1));
   const [tl, tv, inv] = timerText(); setT('lTime', tl); setT('vTime', tv); $('#tTime').classList.toggle('inv', inv);
   setT('steer', diff == null ? (tgt ? (moving() ? 'Mark —' : 'Mark –– (slow)') : '—') : Math.abs(diff) < 3 ? '▲ AHEAD' : diff < 0 ? `◀ ${Math.round(-diff)}°  Mark` : `Mark  ${Math.round(diff)}° ▶`);
-  const ps = pointOfSail(), pe = $('#pos');
-  const psHtml = ps ? `${ps.name}<small>${ps.side} · TWA ${Math.round(ps.a)}°</small>` : 'POINT OF SAIL<small>needs boat speed</small>';
+  curLegKind = b != null ? legType(b) : null;
+  const ps = pointOfSail(), ts = targetStatus(), pe = $('#pos');
+  const eta = (d != null && vmg != null && vmg > 0.2) ? fmtTime(d / vmg) : '--:--';
+  const psHtml = (ts ? ts.text : 'TARGET ANGLE') + `<small>ETA TO MARK ${eta}</small>`;
   if (pe.innerHTML !== psHtml) pe.innerHTML = psHtml;
-  pe.classList.toggle('inv', !!(ps && ps.nogo));
+  pe.classList.toggle('inv', !!(ts && ts.short !== 'ON TARGET' && ts.kind !== 'reach'));
+  // one beep when the boat goes into the no-go zone
+  if (ps && ps.nogo && !noGoWas) { beep(400, 350); buzz([200]); }
+  noGoWas = !!(ps && ps.nogo);
   const t = tactics(b); setT('tac', t.text);
   if (!pre) renderLH(); $('#tac').classList.toggle('inv', !!t.alert);
   setT('vWind', fmtDeg(S.wind) + '°');
