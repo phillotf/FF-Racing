@@ -56,20 +56,26 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .wbtn{min-width:90px;min-height:62px !important;font-size:28px !important}
 #tab-race.bigmap canvas.plot{height:75vh}
 #tab-race.bigmap .colL{display:none}
-.mhint{font-size:20px;font-weight:800;text-align:center;padding:6px;border:3px solid #000;border-radius:8px;margin:6px 0}
-.mhint.inv{background:#000;color:#fff}
-.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
-.mtile{position:relative;border:4px solid #000;border-radius:12px;background:#fff;color:#000;padding:6px 4px;text-align:center;min-height:130px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;font:inherit}
-.mtile .n{font-size:64px;font-weight:900;line-height:1}
-.mtile .nm{font-size:15px;font-weight:800;margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mtile .st{font-size:15px;font-weight:800;margin-top:2px}
-.mtile.saved{background:#000;color:#fff}
-.mtile.sel{outline:6px dashed #000;outline-offset:3px}
-.mtile.holding{transform:scale(.96)}
-.mtile .tick{position:absolute;top:4px;right:8px;font-size:22px;font-weight:900}
-details.adv{margin-top:10px;border:3px solid #000;border-radius:8px;padding:6px}
-details.adv summary{font-size:18px;font-weight:900;padding:6px}
+.mkpane{display:flex;flex-direction:column;gap:8px}
+.mksave{min-height:120px;font-size:34px !important;line-height:1.1}
+.mksave small{font-size:18px;font-weight:700}
+.mkchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mkchip{border:3px solid #000;border-radius:10px;min-height:64px;display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;font:inherit;color:#000;padding:2px 4px;touch-action:manipulation}
+.mkchip .dot{width:38px;height:38px;border-radius:50%;border:3px solid #000;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;flex:none}
+.mkchip .dot.G{background:#0a8f3c;color:#fff}.mkchip .dot.R{background:#d0021b;color:#fff}.mkchip .dot.N{background:#fff;color:#999;border-color:#999}
+.mkchip .dd{font-size:15px;font-weight:800;text-align:left;line-height:1.1}
+.mkchip.empty{border-style:dashed;border-color:#999;color:#999}
+.mknew{min-height:52px}
+.mkq{font-size:24px;font-weight:800;text-align:center;padding:6px}
+.mkpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.mkpad button{min-height:78px;font:inherit;font-size:44px;font-weight:900;border:4px solid #000;border-radius:12px;background:#fff;color:#000;touch-action:manipulation}
+.mkpad button:active{background:#000;color:#fff}
+.mkpad button.used{border-style:dashed}
+.mkcols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mkc{min-height:200px;font:inherit;font-size:36px;font-weight:900;color:#fff;border:5px solid #000;border-radius:14px;touch-action:manipulation}
+.mkc.green{background:#0a8f3c}.mkc.red{background:#d0021b}
+.mkcancel{min-height:56px}
+#tab-marks canvas.plot{height:42vh}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
 .windrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -102,9 +108,11 @@ th{background:#000;color:#fff}
   #tab-race.active,#tab-start.active{display:grid;grid-template-columns:57% 1fr;gap:6px;flex:1;min-height:0}
   #tab-race.active{grid-template-columns:47% 1fr}
   #tab-marks.active{display:grid;grid-template-columns:50% 1fr;gap:8px;flex:1;min-height:0}
-  #tab-marks .colL{overflow-y:auto}
   #tab-marks .colR canvas.plot{flex:1;height:auto}
-  .mtile{min-height:110px}.mtile .n{font-size:54px}
+  .mksave{min-height:90px;font-size:28px !important}
+  .mkchip{min-height:54px}.mkpad button{min-height:62px;font-size:36px}
+  .mkc{min-height:170px}
+  .mkq{font-size:20px;padding:2px}
   #tab-race.active.bigmap{grid-template-columns:1fr}
   #tab-race.bigmap .colL{display:none}
   .colL,.colR{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
@@ -280,23 +288,30 @@ th{background:#000;color:#fff}
 <!-- ===================== MARKS ===================== -->
 <section id="tab-marks" class="tab">
  <div class="colL">
-  <div class="row wrap"><button class="b inv grow" data-act="newRace">New race – clear all marks</button></div>
-  <div id="markHint" class="mhint">Sail past a buoy and <b>tap its number</b> to save it.</div>
-  <div id="markGrid" class="mgrid"></div>
-  <div class="row wrap">
-    <button class="b grow" data-act="placeMode" id="placeBtn">📍 Place on map</button>
-    <button class="b" data-act="addMark">+ Mark</button>
-    <button class="b" data-act="delMark">− Mark</button>
+  <!-- step 0: overview -->
+  <div id="mkMain" class="mkpane">
+    <button class="b inv mksave" data-act="mkStart">📍 I'M AT A BUOY<br><small>tap to save it</small></button>
+    <div id="mkChips" class="mkchips"></div>
+    <button class="b mknew" data-act="newRace">New race – clear all buoys</button>
   </div>
-  <details class="adv">
-    <summary>Names, coordinates &amp; more</summary>
-    <div class="small">“Average 10 s” is more accurate if you can stay next to the buoy. You can also type or paste coordinates.</div>
-    <div id="markList"></div>
-    <div class="row wrap"><button class="b grow" data-act="demoMarks">Load demo marks</button></div>
-  </details>
+  <!-- step 1: number -->
+  <div id="mkNum" class="mkpane hidden">
+    <div class="mkq">Position saved. <b>Buoy number?</b></div>
+    <div class="mkpad" id="mkPad"></div>
+    <button class="b mkcancel" data-act="mkCancel">Cancel</button>
+  </div>
+  <!-- step 2: colour -->
+  <div id="mkCol" class="mkpane hidden">
+    <div class="mkq" id="mkColQ">Buoy 1 – <b>colour?</b></div>
+    <div class="mkcols">
+      <button class="mkc green" data-act="mkColG">GREEN</button>
+      <button class="mkc red" data-act="mkColR">RED</button>
+    </div>
+    <button class="b mkcancel" data-act="mkBack">◀ Back</button>
+  </div>
  </div>
  <div class="colR">
-  <canvas id="plotMarks" class="plot"></canvas>
+  <canvas id="plotMarks" class="plot" data-act="plotMode"></canvas>
  </div>
 </section>
 
@@ -319,11 +334,12 @@ th{background:#000;color:#fff}
     <button class="b grow" data-act="export">Export setup</button>
     <button class="b grow" data-act="import">Import setup</button>
     <button class="b grow" data-act="clearRace">Clear race &amp; track</button>
+    <button class="b grow" data-act="demoMarks">Load demo buoys</button>
   </div>
   <input id="fileIn" type="file" accept=".json,application/json" class="hidden">
   <h2>How to use</h2>
   <div class="help">
-    <p><b>1. Marks:</b> the buoys move every race, so press “New race” on the MARKS tab and save each buoy as you sail past it before the start. Check them on the plot.</p>
+    <p><b>1. Buoys:</b> they move every race. Before the start, open MARKS, press “New race”, then as you pass each buoy tap <b>I'M AT A BUOY</b>, its number (1–9) and its colour. Hold a buoy for 1 s to delete it.</p>
     <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
     <p><b>3. Course:</b> type the order from the board, for example <b>1-3-2-5</b>, and choose Timed (45 min) or Pursuit. The course repeats until the time is up.</p>
     <p><b>4. Start:</b> for a pursuit race, Start counts down to the first start, then to your own start. Ping the committee boat and the pin as you sail past each end. Press Start when the 5‑minute signal goes, and use “Sync min” to round to the nearest minute when you hear a signal. At 0:00 the app switches to the Race screen and starts recording your track.</p>
@@ -379,7 +395,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 /* ---------- stored state ---------- */
 const DEF = {
   boat: 'FF 3366',
-  marks: [1, 2, 3, 4, 5].map(n => ({ name: 'Mark ' + n, lat: null, lon: null })),
+  marks: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ name: 'Mark ' + n, lat: null, lon: null, color: null })),
   line: { boat: null, pin: null },
   course: { text: '1-2-3' }, raceType: 'timed', duration: 45, pOffset: '0:00', pLength: 60,
   wind: 225, up: 45, downTWA: 150, radius: 20, cdMin: 5,
@@ -391,6 +407,8 @@ function load(k, d) {
   catch (e) { return clone(d); }
 }
 let S = load('ffrace_setup', DEF);
+while (S.marks.length < 9) S.marks.push({ name: 'Mark ' + (S.marks.length + 1), lat: null, lon: null });
+S.marks = S.marks.slice(0, 9);
 if (!['wind', 'boat', 'north'].includes(S.plotUp)) S.plotUp = S.windUp === false ? 'north' : 'wind';
 const MINSOG = 0.36; // m/s (~0.7 kn): below this GPS course is noise
 const moving = () => sog != null && cog != null && sog >= MINSOG;
@@ -436,7 +454,8 @@ function legTarget(leg) {
 function legName(leg) {
   if (!leg) return 'NO COURSE';
   if (leg.type === 'finish') return 'FINISH LINE';
-  const n = (S.marks[leg.i] || {}).name || ('Mark ' + (leg.i + 1));
+  const m = S.marks[leg.i] || {}, col = m.color === 'G' ? ' GREEN' : m.color === 'R' ? ' RED' : '';
+  const n = 'Buoy ' + (leg.i + 1) + col;
   return n + (leg.side === 'P' ? ' (port)' : leg.side === 'S' ? ' (stbd)' : '');
 }
 const racing = () => RUN.raceStart && !RUN.finished && Date.now() >= RUN.raceStart;
@@ -673,8 +692,7 @@ function demoMarks() {
   const c = pos ? { lat: pos.lat, lon: pos.lon } : { lat: 51.6600, lon: -1.9225 };
   const w = S.wind;
   const set = [[w, 450], [w + 70, 320], [w + 180, 120], [w - 70, 320], [w + 20, 220]];
-  while (S.marks.length < 5) S.marks.push({ name: 'Mark ' + (S.marks.length + 1), lat: null, lon: null });
-  set.forEach((s, i) => { const p = offset(c, s[0], s[1]); S.marks[i].lat = +p.lat.toFixed(6); S.marks[i].lon = +p.lon.toFixed(6); });
+  set.forEach((s, i) => { const p = offset(c, s[0], s[1]); S.marks[i].lat = +p.lat.toFixed(6); S.marks[i].lon = +p.lon.toFixed(6); S.marks[i].color = i % 2 ? 'G' : 'R'; });
   const lc = offset(c, w + 180, 30);
   S.line.boat = offset(lc, w + 90, 50); S.line.pin = offset(lc, w - 90, 50);
   save(); buildMarks(); buildCourse();
@@ -867,9 +885,11 @@ function drawPlot(cv, opt = {}) {
   const drawMarks = () => S.marks.forEach((m, i) => {
     if (!markOK(m)) return;
     const s = scr(m), isNext = !opt.simple && leg && leg.type !== 'finish' && leg.i === i;
-    ctx.beginPath(); ctx.arc(s.x, s.y, 15, 0, Math.PI * 2);
-    ctx.fillStyle = isNext ? '#000' : '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
-    ctx.fillStyle = isNext ? '#fff' : '#000'; ctx.font = '900 17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const colr = m.color === 'G' ? '#0a8f3c' : m.color === 'R' ? '#d0021b' : null;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 16, 0, Math.PI * 2);
+    ctx.fillStyle = colr || (isNext ? '#000' : '#fff'); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+    if (isNext && colr) { ctx.beginPath(); ctx.arc(s.x, s.y, 21, 0, Math.PI * 2); ctx.lineWidth = 4; ctx.stroke(); }
+    ctx.fillStyle = (colr || isNext) ? '#fff' : '#000'; ctx.font = '900 18px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(i + 1), s.x, s.y + 1); ctx.textBaseline = 'alphabetic';
     if (isNext) { ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(18, S.radius * k), 0, Math.PI * 2); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
   });
@@ -1030,95 +1050,42 @@ function render() {
 
 /* ---------- builders ---------- */
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-let placeSel = null, placeMode = false, mHold = null;
-function markStatus(i) {
-  const m = S.marks[i];
-  if (avgJob && avgJob.i === i) return 'saving… ' + Math.max(0, Math.ceil((avgJob.until - Date.now()) / 1000)) + ' s';
-  if (!markOK(m)) return placeMode ? 'tap, then map' : 'TAP TO SAVE';
-  return pos ? fmtDist(dist(pos, m)).join(' ') + ' · ' + fmtDeg(brg(pos, m)) + '°' : 'saved';
+let mkPend = null, mkNumSel = null, mkHold = null;
+function mkShow(step) {
+  $('#mkMain').classList.toggle('hidden', step !== 'main');
+  $('#mkNum').classList.toggle('hidden', step !== 'num');
+  $('#mkCol').classList.toggle('hidden', step !== 'col');
 }
-function buildMarkGrid() {
-  $('#markGrid').innerHTML = S.marks.map((m, i) => `
-    <button class="mtile${markOK(m) ? ' saved' : ''}${placeSel === i ? ' sel' : ''}" data-mi="${i}">
-      ${markOK(m) ? '<span class="tick">✓</span>' : ''}
-      <span class="n">${i + 1}</span><span class="nm">${esc(m.name)}</span><span class="st" id="ms${i}">${markStatus(i)}</span>
-    </button>`).join('');
-  const saved = S.marks.filter(markOK).length;
-  const h = $('#markHint');
-  h.classList.toggle('inv', placeMode);
-  h.innerHTML = placeMode ? (placeSel == null ? 'Tap a <b>number</b>, then tap the buoy’s spot <b>on the map</b>' : `Now tap <b>on the map</b> where mark ${placeSel + 1} is`)
-    : saved === 0 ? 'Sail past a buoy and <b>tap its number</b> to save it.'
-    : `${saved} of ${S.marks.length} saved · hold a black one for 1 s to move it`;
-  setT('placeBtn', placeMode ? '✕ Stop placing' : '📍 Place on map');
-  $('#placeBtn').classList.toggle('inv', placeMode);
-}
-function saveMarkHere(i) {
-  if (!pos) { toast('No GPS fix yet'); return; }
-  S.marks[i].lat = +pos.lat.toFixed(6); S.marks[i].lon = +pos.lon.toFixed(6); save();
-  ensureAudio(); beep(1300, 150); buzz([80]);
-  toast(`Mark ${i + 1} saved (±${Math.round(pos.acc)} m)`); buildMarks();
-}
-(function () {
-  const g = $('#markGrid');
-  g.addEventListener('pointerdown', e => {
-    const t = e.target.closest('.mtile'); if (!t) return;
-    const i = +t.dataset.mi;
-    if (placeMode) return;
-    if (markOK(S.marks[i])) {
-      t.classList.add('holding');
-      mHold = { i, done: false, timer: setTimeout(() => { mHold.done = true; t.classList.remove('holding'); saveMarkHere(i); }, 1000) };
-    } else mHold = { i, done: false, timer: null };
-  });
-  const end = (e, fire) => {
-    if (!mHold) return;
-    const h = mHold; mHold = null; clearTimeout(h.timer);
-    g.querySelectorAll('.holding').forEach(x => x.classList.remove('holding'));
-    if (!fire || h.done) return;
-    if (!markOK(S.marks[h.i])) saveMarkHere(h.i);
-    else toast(`Hold for 1 s to move mark ${h.i + 1} to here`);
-  };
-  g.addEventListener('pointerup', e => end(e, true));
-  g.addEventListener('pointerleave', e => end(e, false));
-  g.addEventListener('pointercancel', e => end(e, false));
-  g.addEventListener('click', e => {
-    const t = e.target.closest('.mtile'); if (!t || !placeMode) return;
-    placeSel = +t.dataset.mi; buildMarkGrid();
-  });
-  g.addEventListener('contextmenu', e => e.preventDefault());
-  // tap on the map to place the selected mark
-  $('#plotMarks').addEventListener('click', e => {
-    if (!placeMode || placeSel == null) return;
-    const cv = $('#plotMarks'), tf = cv._tf; if (!tf) { toast('Map needs GPS or a saved mark first'); return; }
-    const r = cv.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
-    const vx = (sx - tf.W / 2) / tf.k + tf.cx, vy = -(sy - tf.H / 2 - 14) / tf.k + tf.cy;
-    const c = Math.cos(-tf.phi), sn = Math.sin(-tf.phi);
-    const p = fromXY({ x: vx * c - vy * sn, y: vx * sn + vy * c }, tf.o);
-    const i = placeSel; S.marks[i].lat = +p.lat.toFixed(6); S.marks[i].lon = +p.lon.toFixed(6); save();
-    beep(1300, 120); toast(`Mark ${i + 1} placed on the map`);
-    const next = S.marks.findIndex((m, j) => j > i && !markOK(m)); placeSel = next >= 0 ? next : null;
-    buildMarks();
-  });
-})();
 function buildMarks() {
-  buildMarkGrid();
-  $('#markList').innerHTML = S.marks.map((m, i) => `
-    <div class="mrow">
-      <div class="top"><div class="mnum">${i + 1}</div>
-        <input class="grow" style="flex:1" data-f="name" data-i="${i}" value="${esc(m.name)}" aria-label="Mark ${i + 1} name">
-      </div>
-      <div class="ll">
-        <input data-f="lat" data-i="${i}" inputmode="decimal" placeholder="latitude" value="${m.lat ?? ''}">
-        <input data-f="lon" data-i="${i}" inputmode="decimal" placeholder="longitude" value="${m.lon ?? ''}">
-      </div>
-      <div class="row wrap">
-        <button class="b grow" data-act="here" data-i="${i}">Here now</button>
-        <button class="b grow" data-act="avg" data-i="${i}" id="ab${i}">Average 10 s</button>
-        <button class="b" data-act="clr" data-i="${i}">Clear</button>
-      </div>
-      <div class="small" id="md${i}"></div>
-    </div>`).join('');
+  // overview chips: one per buoy number
+  $('#mkChips').innerHTML = S.marks.map((m, i) => {
+    const ok = markOK(m), c = ok ? (m.color || 'N') : 'N';
+    return `<button class="mkchip${ok ? '' : ' empty'}" data-mk="${i}"><span class="dot ${c}">${i + 1}</span><span class="dd" id="mkd${i}">${ok ? '' : '—'}</span></button>`;
+  }).join('');
+  $('#mkPad').innerHTML = S.marks.map((m, i) => `<button data-act="mkNum" data-i="${i}" class="${markOK(m) ? 'used' : ''}">${i + 1}</button>`).join('');
   renderMarksLive();
 }
+function renderMarksLive() {
+  S.marks.forEach((m, i) => {
+    const e = document.getElementById('mkd' + i); if (!e) return;
+    const v = !markOK(m) ? '—' : pos ? fmtDist(dist(pos, m)).join(' ') + '<br>' + fmtDeg(brg(pos, m)) + '°' : '✓';
+    if (e.innerHTML !== v) e.innerHTML = v;
+  });
+  drawPlot($('#plotMarks'), { simple: true, min: 600 });
+}
+// hold a saved buoy for 1 s to delete it
+(function () {
+  const g = $('#mkChips');
+  g.addEventListener('pointerdown', e => {
+    const t = e.target.closest('.mkchip'); if (!t) return;
+    const i = +t.dataset.mk; if (!markOK(S.marks[i])) return;
+    mkHold = setTimeout(() => { mkHold = null; S.marks[i].lat = S.marks[i].lon = null; S.marks[i].color = null; save(); beep(500, 200); toast('Buoy ' + (i + 1) + ' deleted'); buildMarks(); }, 1000);
+  });
+  const cancel = () => { if (mkHold) { clearTimeout(mkHold); mkHold = null; } };
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => g.addEventListener(ev, cancel));
+  g.addEventListener('click', e => { const t = e.target.closest('.mkchip'); if (t && markOK(S.marks[+t.dataset.mk])) toast('Hold 1 s to delete buoy ' + (+t.dataset.mk + 1)); });
+  g.addEventListener('contextmenu', e => e.preventDefault());
+})();
 function buildCourse() {
   const ct = $('#courseText'); if (document.activeElement !== ct) ct.value = S.course.text;
   $('#btnTimed').classList.toggle('inv', !pursuit()); $('#btnPursuit').classList.toggle('inv', pursuit());
@@ -1149,7 +1116,7 @@ function showTab(t) {
   activeTab = t;
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  if (t === 'marks') buildMarks();
+  if (t === 'marks') { mkShow('main'); buildMarks(); }
   if (t === 'course') buildCourse();
   if (t === 'setup') buildSetup();
   render();
@@ -1215,7 +1182,20 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
-    case 'placeMode': placeMode = !placeMode; placeSel = placeMode ? S.marks.findIndex(m => !markOK(m)) : null; if (placeSel < 0) placeSel = placeMode ? 0 : null; buildMarkGrid(); break;
+    case 'mkStart':
+      if (!pos) { toast('No GPS fix yet'); break; }
+      ensureAudio(); beep(1300, 120);
+      mkPend = { lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6), acc: pos.acc }; mkShow('num'); break;
+    case 'mkNum': mkNumSel = i; setT('mkColQ', ''); $('#mkColQ').innerHTML = `Buoy ${i + 1} – <b>colour?</b>`; mkShow('col'); break;
+    case 'mkBack': mkShow('num'); break;
+    case 'mkCancel': mkPend = null; mkShow('main'); break;
+    case 'mkColG': case 'mkColR':
+      if (mkPend && mkNumSel != null) {
+        const m = S.marks[mkNumSel]; m.lat = mkPend.lat; m.lon = mkPend.lon; m.color = a === 'mkColG' ? 'G' : 'R'; save();
+        beep(1500, 150); buzz([80]);
+        toast(`Buoy ${mkNumSel + 1} ${m.color === 'G' ? 'GREEN' : 'RED'} saved (±${Math.round(mkPend.acc)} m)`);
+      }
+      mkPend = null; mkNumSel = null; mkShow('main'); buildMarks(); break;
     case 'bigMap': {
       const t = $('#tab-race'); t.classList.toggle('bigmap'); setT('bigMapBtn', t.classList.contains('bigmap') ? '⤡ Numbers' : '⤢ Big map'); setTimeout(render, 50); break;
     }
@@ -1236,7 +1216,7 @@ document.addEventListener('click', e => {
     case 'goFinish': RUN.toFinish = !RUN.toFinish; resetZone(); saveRun(); break;
     case 'newRace':
       if (confirm('Start a new race? This clears all marks, the start line, the timer and the track.')) {
-        S.marks.forEach(m => { m.lat = null; m.lon = null; }); S.line = { boat: null, pin: null }; save();
+        S.marks.forEach(m => { m.lat = null; m.lon = null; m.color = null; }); S.line = { boat: null, pin: null }; save();
         RUN = clone(RUNDEF); resetZone(); saveRun(); buildMarks(); toast('New race – save the marks as you pass them');
       }
       break;
@@ -1247,8 +1227,6 @@ document.addEventListener('click', e => {
       beep(1300, 150); toast(S.marks[i].name + ' saved (about ±' + Math.round(pos.acc) + ' m)'); buildMarks(); break;
     case 'avg': startAvg(i); break;
     case 'clr': S.marks[i].lat = null; S.marks[i].lon = null; save(); buildMarks(); break;
-    case 'addMark': if (S.marks.length < 9) { S.marks.push({ name: 'Mark ' + (S.marks.length + 1), lat: null, lon: null }); save(); buildMarks(); } break;
-    case 'delMark': if (S.marks.length > 1) { S.marks.pop(); save(); buildMarks(); } break;
     case 'demoMarks': demoMarks(); break;
     case 'export': download('ff-race-setup.json', JSON.stringify(S, null, 2), 'application/json'); break;
     case 'import': $('#fileIn').click(); break;
