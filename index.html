@@ -893,10 +893,9 @@ function drawPlot(cv, opt = {}) {
     ctx.fillText(String(i + 1), s.x, s.y + 1); ctx.textBaseline = 'alphabetic';
     if (isNext) { ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(18, S.radius * k), 0, Math.PI * 2); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
   });
-  drawMarks();
-  // boat (in the marks view, marks are drawn on top so their numbers stay visible)
+  // boat first, then buoys on top so they are never hidden under the boat
   if (pos) drawBoat(ctx, scr(pos), dirV, rotA);
-  if (opt.simple) drawMarks();
+  drawMarks();
   // wind arrow + north
   const wd = dirV(S.wind + 180), ax = 40, ay = 46;
   ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 4;
