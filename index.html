@@ -720,6 +720,49 @@ function legType(b) {
 
 /* ---------- plot ---------- */
 let plotRot = null;
+/* Top-down Flying Fifteen with sails trimmed to the point of sail, plus a small wind arrow beside it */
+function drawBoat(ctx, s, dirV, rotA) {
+  const mv = moving(), hdg = mv ? cog : (plotRot ?? rotA);
+  const d = dirV(hdg), p = { x: -d.y, y: d.x };          // d = bow direction, p = starboard side (screen)
+  const P = (f, q) => ({ x: s.x + d.x * f + p.x * q, y: s.y + d.y * f + p.y * q }); // f = forward, q = to starboard
+  const big = Math.max(1, Math.min(1.6, ctx.canvas.clientWidth / 400)), L = 42 * big, B = 15 * big;
+  // hull
+  const bow = P(L, 0), sp = P(-L * 0.75, B * 0.8), sq = P(-L * 0.75, -B * 0.8);
+  const c1 = P(L * 0.35, B * 1.15), c2 = P(-L * 0.2, B * 1.1), c3 = P(-L * 0.2, -B * 1.1), c4 = P(L * 0.35, -B * 1.15);
+  ctx.beginPath(); ctx.moveTo(bow.x, bow.y);
+  ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, sp.x, sp.y);
+  ctx.lineTo(sq.x, sq.y);
+  ctx.bezierCurveTo(c3.x, c3.y, c4.x, c4.y, bow.x, bow.y);
+  ctx.closePath(); ctx.lineWidth = 9; ctx.strokeStyle = '#fff'; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+  // sails: boom angle from the centreline grows from close-hauled (~5°) to a run (~85°), always on the leeward side
+  const twa = n180(hdg - S.wind), a = Math.abs(twa);
+  const ang = mv ? Math.max(4, Math.min(85, (a - 35) / (180 - 35) * 85 + 4)) : 0;
+  const lee = twa < 0 ? -1 : 1;                            // wind on starboard -> sails to port
+  const th = rad(ang);
+  const sail = (fx, len, angle, w) => {
+    const t = rad(angle), m = P(fx, 0);
+    const e = { x: m.x - d.x * Math.cos(t) * len + p.x * lee * Math.sin(t) * len, y: m.y - d.y * Math.cos(t) * len + p.y * lee * Math.sin(t) * len };
+    const belly = { x: (m.x + e.x) / 2 + p.x * lee * len * 0.18 * Math.cos(t) + d.x * len * 0.18 * Math.sin(t),
+                    y: (m.y + e.y) / 2 + p.y * lee * len * 0.18 * Math.cos(t) + d.y * len * 0.18 * Math.sin(t) };
+    ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.quadraticCurveTo(belly.x, belly.y, e.x, e.y);
+    ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
+  };
+  ctx.strokeStyle = '#000';
+  sail(L * 0.92, L * 0.55, ang * 0.8, 3 * big);           // jib from the bow
+  sail(L * 0.15, L * 0.95, ang, 4.5 * big);                // main from the mast
+  ctx.beginPath(); ctx.arc(P(L * 0.15, 0).x, P(L * 0.15, 0).y, 3.5 * big, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
+  // discreet wind arrow: comes from the wind side and points at the boat
+  const w = dirV(S.wind), from = 118 * big, to = 66 * big;
+  const t0 = { x: s.x + w.x * from, y: s.y + w.y * from }, t1 = { x: s.x + w.x * to, y: s.y + w.y * to };
+  ctx.strokeStyle = '#555'; ctx.fillStyle = '#555'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.stroke();
+  const hx = -w.x, hy = -w.y;
+  ctx.beginPath(); ctx.moveTo(t1.x + hx * 2, t1.y + hy * 2);
+  ctx.lineTo(t1.x - hx * 9 - hy * 5, t1.y - hy * 9 + hx * 5); ctx.lineTo(t1.x - hx * 9 + hy * 5, t1.y - hy * 9 - hx * 5); ctx.closePath(); ctx.fill();
+  ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('wind', s.x + w.x * (from + 12), s.y + w.y * (from + 12)); ctx.textBaseline = 'alphabetic';
+}
 function drawPlot(cv) {
   if (!cv || !cv.offsetParent) return;
   const ctx = cv.getContext('2d'), dpr = window.devicePixelRatio || 1;
@@ -798,14 +841,7 @@ function drawPlot(cv) {
     if (isNext) { ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(18, S.radius * k), 0, Math.PI * 2); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); }
   });
   // boat
-  if (pos) {
-    const s = scr(pos), c = cog == null ? rotA : cog, d = dirV(c), px = -d.y, py = d.x;
-    ctx.fillStyle = '#000'; ctx.beginPath();
-    ctx.moveTo(s.x + d.x * 18, s.y + d.y * 18);
-    ctx.lineTo(s.x - d.x * 10 + px * 8, s.y - d.y * 10 + py * 8);
-    ctx.lineTo(s.x - d.x * 10 - px * 8, s.y - d.y * 10 - py * 8);
-    ctx.closePath(); ctx.fill();
-  }
+  if (pos) drawBoat(ctx, scr(pos), dirV, rotA);
   // wind arrow + north
   const wd = dirV(S.wind + 180), ax = 40, ay = 46;
   ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 4;
