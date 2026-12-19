@@ -40,6 +40,9 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .nextname{font-size:clamp(28px,8vw,52px);font-weight:900;line-height:1.1}
 .small{font-size:16px;font-weight:700}
 .steer{font-size:clamp(30px,9vw,60px);font-weight:900;text-align:center;border:3px solid #000;border-radius:8px;margin-bottom:6px;font-variant-numeric:tabular-nums}
+.steerrow{display:flex;gap:6px;margin-bottom:6px}.steerrow .steer{flex:1;margin:0;display:flex;flex-direction:column;justify-content:center}
+.steer.pos{line-height:1.05;padding:2px 4px}.steer.pos small{display:block;font-size:.42em;font-weight:800}
+.steer.pos.inv{background:#000;color:#fff}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
 .windrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -74,13 +77,15 @@ th{background:#000;color:#fff}
   #tab-race .nextbar{margin:0}
   #tab-race .nextname{font-size:clamp(20px,6vh,40px)}
   #tab-race .b.sm{min-width:52px;font-size:22px}
-  #tab-race .steer{font-size:clamp(20px,6vh,38px);margin:0}
+  #tab-race .steer{font-size:clamp(18px,5.5vh,34px);margin:0}
+  #tab-race .steerrow{margin:0}
   #tab-race .grid,#tab-start .grid{grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;flex:1;min-height:0;gap:5px}
   #tab-start .grid{grid-template-columns:1fr 1fr}
   .tile{display:flex;flex-direction:column;justify-content:center;padding:0 4px}
   .tile .lbl{font-size:13px}
   .tile .unit{font-size:13px}
-  #tab-race .tile .val{font-size:clamp(28px,11vh,80px)}
+  #tab-race .tile .val{font-size:clamp(28px,min(11vh,6.4vw),80px)}
+  #tab-race #vTime{font-size:clamp(24px,min(9vh,4.8vw),62px)}
   #tab-start .tile .val{font-size:clamp(24px,8vh,60px)}
   #tab-start #vBias{font-size:clamp(20px,6vh,44px) !important}
   .tac{font-size:16px;padding:4px 6px;margin:0;min-height:0}
@@ -104,6 +109,7 @@ th{background:#000;color:#fff}
   <span id="stBoat"></span>
   <span id="stAwake" class="pill bad">SCREEN</span>
   <span id="stClock">--:--:--</span>
+  <button id="fsBtn" class="pill" data-act="fullscreen" style="font:inherit;background:#fff;color:#000">⛶ FULL</button>
 </header>
 
 <main>
@@ -115,7 +121,7 @@ th{background:#000;color:#fff}
     <div class="nextmid"><div id="nextName" class="nextname">—</div><div id="legInfo" class="small"></div></div>
     <button class="b sm" data-act="next" aria-label="Next mark">▶</button>
   </div>
-  <div id="steer" class="steer">—</div>
+  <div class="steerrow"><div id="steer" class="steer">—</div><div id="pos" class="steer pos">—</div></div>
   <div class="grid">
     <div class="tile"><div class="lbl">DIST</div><div class="val" id="vDist">--</div><div class="unit" id="uDist">m</div></div>
     <div class="tile"><div class="lbl">BRG TO MARK</div><div class="val" id="vBrg">---</div><div class="unit">°</div></div>
@@ -631,6 +637,19 @@ function tactics(b) {
   } else text = `REACH · ${side} · true wind angle ${Math.round(Math.abs(n180(cog - S.wind)))}°`;
   return { text, alert };
 }
+function pointOfSail() {
+  if (cog == null || sog == null || sog < 0.5) return null;
+  const twa = n180(cog - S.wind), a = Math.abs(twa), side = twa < 0 ? 'STBD' : 'PORT';
+  let name;
+  if (a < 30) name = 'NO-GO ZONE';
+  else if (a < 55) name = 'CLOSE-HAULED';
+  else if (a < 80) name = 'CLOSE REACH';
+  else if (a < 105) name = 'BEAM REACH';
+  else if (a < 150) name = 'BROAD REACH';
+  else if (a < 172) name = 'RUNNING';
+  else name = 'DEAD RUN';
+  return { name, side, a, nogo: a < 30 };
+}
 function legType(b) {
   const rel = Math.abs(n180(b - S.wind));
   return rel <= S.up + 8 ? 'Beat' : rel >= S.downTWA - 8 ? 'Run' : 'Reach';
@@ -762,6 +781,10 @@ function renderRace() {
   setT('vVmg', vmg == null ? '--' : (vmg * KN).toFixed(1));
   const [tl, tv, inv] = timerText(); setT('lTime', tl); setT('vTime', tv); $('#tTime').classList.toggle('inv', inv);
   setT('steer', diff == null ? (tgt ? 'Mark —' : '—') : Math.abs(diff) < 3 ? 'Mark ▲ ahead' : diff < 0 ? `◀ ${Math.round(-diff)}°  Mark` : `Mark  ${Math.round(diff)}° ▶`);
+  const ps = pointOfSail(), pe = $('#pos');
+  const psHtml = ps ? `${ps.name}<small>${ps.side} · TWA ${Math.round(ps.a)}°</small>` : 'POINT OF SAIL<small>needs boat speed</small>';
+  if (pe.innerHTML !== psHtml) pe.innerHTML = psHtml;
+  pe.classList.toggle('inv', !!(ps && ps.nogo));
   const t = tactics(b); setT('tac', t.text); $('#tac').classList.toggle('inv', !!t.alert);
   setT('vWind', fmtDeg(S.wind) + '°');
   const eb = $('#estBtn');
@@ -884,12 +907,22 @@ function exportGPX() {
   download(`${(S.boat || 'boat').replace(/[^\w-]+/g, '_')}_race_${stamp(RUN.track[0].t)}.gpx`, gpx, 'application/gpx+xml');
 }
 
+/* ---------- full screen ---------- */
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    else await document.exitFullscreen();
+  } catch (e) { toast('Full screen not available here'); }
+}
+document.addEventListener('fullscreenchange', () => { setT('fsBtn', document.fullscreenElement ? '✕ EXIT' : '⛶ FULL'); setTimeout(render, 300); });
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act, i = +el.dataset.i;
   switch (a) {
     case 'tab': showTab(el.dataset.tab); return;
+    case 'fullscreen': toggleFullscreen(); return;
     case 'prev': RUN.leg = Math.max(0, RUN.leg - 1); resetZone(); saveRun(); break;
     case 'next': if (!RUN.toFinish) RUN.leg++; resetZone(); saveRun(); break;
     case 'w-5': setWind(S.wind - 5); break;
