@@ -1,5 +1,5 @@
 // FF Race Helper – offline cache. Change VERSION after editing files so the tablet picks up the update.
-const VERSION = 'ffrace-v12';
+const VERSION = 'ffrace-v13';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

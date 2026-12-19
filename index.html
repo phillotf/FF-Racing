@@ -133,7 +133,7 @@ th{background:#000;color:#fff}
   #tab-race .nextbar{margin:0}
   #tab-race .strip{margin:0;min-height:36px;padding:1px 6px;flex-wrap:nowrap;overflow:hidden}
   #tab-race #legInfo{display:none}
-  #tab-race .nextname{font-size:clamp(20px,5.5vh,36px)}
+  #tab-race .nextname{font-size:clamp(20px,5.5vh,36px);white-space:nowrap;overflow:hidden}
   #tab-race .steerrow{height:58px;flex:none}
   #tab-race .steerrow .steer{white-space:nowrap;overflow:hidden;font-size:clamp(18px,5.2vh,32px)}
   #tab-race .steer.pos{font-size:clamp(12px,3.4vh,21px)}
@@ -152,7 +152,7 @@ th{background:#000;color:#fff}
   #tab-race .tile .val{font-size:clamp(28px,min(11vh,6.4vw),80px)}
   #tab-race .tile.sm .val{font-size:clamp(22px,min(7vh,4.2vw),52px)}
   #tab-race .pregrid{grid-template-columns:1fr 1fr}
-  #tab-race .prebig{font-size:clamp(60px,min(22vh,13vw),170px) !important}
+  #tab-race .prebig{font-size:clamp(48px,min(16vh,10vw),130px) !important}
   #tab-race .val.mid{font-size:clamp(20px,min(6vh,3.6vw),44px) !important}
   #tab-race #preView{display:flex;flex-direction:column;gap:5px;flex:1;min-height:0}
   #tab-race #preView.hidden{display:none !important}
@@ -350,6 +350,9 @@ th{background:#000;color:#fff}
   <div class="set"><span>Beeps</span><input id="sBeep" type="checkbox"></div>
   <div class="set"><span>Map orientation (or tap the map)</span><select id="sPlot"><option value="wind">Wind up</option><option value="boat">Boat up</option><option value="north">North up</option></select></div>
   <div class="set"><span>Demo mode (simulated boat, for testing on land)</span><input id="sDemo" type="checkbox"></div>
+  <div class="set"><span>Demo boat speed-up</span><select id="sSimSpd"><option value="1">real speed</option><option value="5">×5</option><option value="10">×10</option></select></div>
+  <div class="row wrap"><button class="b inv grow" data-act="demoRace">▶ Run a demo race</button></div>
+  <div class="small">Turns on demo mode, puts 5 practice buoys on the map, sets the course 1 › 2 › 3 and starts a 30‑second countdown. The pretend boat then sails the course by itself. Untick Demo mode to go back to real GPS (your own buoys are kept).</div>
   <h2>Data</h2>
   <div class="row wrap">
     <button class="b grow" data-act="export">Export setup</button>
@@ -419,7 +422,7 @@ const DEF = {
   line: { boat: null, pin: null },
   course: { text: '1-2-3' }, raceType: 'timed', duration: 45, pOffset: '0:00', pLength: 60,
   wind: 225, up: 45, downTWA: 150, radius: 20, cdMin: 5,
-  beeps: true, plotUp: 'wind', demo: false
+  beeps: true, plotUp: 'wind', demo: false, simSpeed: 5
 };
 const RUNDEF = { cdEnd: null, firstStart: null, raceStart: null, raceEnd: null, finished: null, toFinish: false, leg: 0, track: [] };
 function load(k, d) {
@@ -597,7 +600,7 @@ function simStep() {
     if (dist(simP, home) > 80) { hdg = brg(simP, home); spd = 2.2; } else { hdg = n360(simH + 7); spd = 1.6; }
   }
   simH = n360(hdg + (Math.random() - 0.5) * 4);
-  simP = offset(simP, simH, spd);
+  simP = offset(simP, simH, spd * (S.simSpeed || 1));
   feed({ lat: simP.lat + (Math.random() - 0.5) * 1e-5, lon: simP.lon + (Math.random() - 0.5) * 1.5e-5,
          acc: 4, t: Date.now(), speed: spd * (0.95 + Math.random() * 0.1), heading: simH });
 }
@@ -970,7 +973,7 @@ function timerText() {
 function renderRace() {
   const leg = legAt(RUN.leg), tgt = legTarget(leg), now = Date.now();
   renderStrips();
-  setT('nextName', leg ? 'NEXT: ' + legName(leg) : 'NO COURSE');
+  setT('nextName', !leg ? 'NO COURSE' : leg.type === 'finish' ? 'NEXT: FINISH' : 'NEXT: ' + (leg.i + 1) + ((S.marks[leg.i] || {}).color === 'G' ? ' GREEN' : (S.marks[leg.i] || {}).color === 'R' ? ' RED' : '') + (leg.side === 'P' ? ' (port)' : leg.side === 'S' ? ' (stbd)' : ''));
   const after = leg && leg.type !== 'finish' ? legAt(RUN.leg + 1) : null;
   setT('legInfo', !leg ? 'Set the course on the COURSE tab' : leg.type === 'finish' ? (lineOK() ? 'Cross the line to finish' : 'Ping the line on the START tab') :
     `then ${legName(after)} · lap ${leg.lap}` + (tgt ? '' : ' · mark not saved'));
@@ -1001,7 +1004,7 @@ function renderRace() {
   setT('vCog', moving() ? fmtDeg(cog) : '---');
   setT('vVmg', vmg == null ? '--' : (vmg * KN).toFixed(1));
   const [tl, tv, inv] = timerText(); setT('lTime', tl); setT('vTime', tv); $('#tTime').classList.toggle('inv', inv);
-  setT('steer', diff == null ? (tgt ? (moving() ? 'Mark —' : 'Mark –– (slow)') : '—') : Math.abs(diff) < 3 ? 'Mark ▲ ahead' : diff < 0 ? `◀ ${Math.round(-diff)}°  Mark` : `Mark  ${Math.round(diff)}° ▶`);
+  setT('steer', diff == null ? (tgt ? (moving() ? 'Mark —' : 'Mark –– (slow)') : '—') : Math.abs(diff) < 3 ? '▲ AHEAD' : diff < 0 ? `◀ ${Math.round(-diff)}°  Mark` : `Mark  ${Math.round(diff)}° ▶`);
   const ps = pointOfSail(), pe = $('#pos');
   const psHtml = ps ? `${ps.name}<small>${ps.side} · TWA ${Math.round(ps.a)}°</small>` : 'POINT OF SAIL<small>needs boat speed</small>';
   if (pe.innerHTML !== psHtml) pe.innerHTML = psHtml;
@@ -1129,7 +1132,7 @@ function buildCourse() { // race type settings (on the Setup tab)
 function buildSetup() {
   $('#sWind').value = Math.round(S.wind); $('#sUp').value = S.up; $('#sDown').value = S.downTWA;
   $('#sRad').value = S.radius; $('#sCd').value = String(S.cdMin); $('#sBoat').value = S.boat;
-  $('#sBeep').checked = S.beeps; $('#sPlot').value = S.plotUp; $('#sDemo').checked = S.demo;
+  $('#sBeep').checked = S.beeps; $('#sPlot').value = S.plotUp; $('#sDemo').checked = S.demo; $('#sSimSpd').value = String(S.simSpeed || 1);
 }
 function showTab(t) {
   activeTab = t;
@@ -1200,6 +1203,14 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
+    case 'demoRace':
+      if (!S.demo && !S.realBackup) S.realBackup = clone({ marks: S.marks, line: S.line, course: S.course });
+      S.demo = true; if ((S.simSpeed || 1) < 5) S.simSpeed = 5;
+      S.marks.forEach(m => { m.lat = m.lon = null; m.color = null; });
+      RUN = clone(RUNDEF); saveRun();
+      demoMarks(); S.course.text = '1-2-3'; save(); buildSetup();
+      startCountdown(30); showTab('race'); toast('Demo race – start in 30 seconds');
+      break;
     case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
     case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
     case 'ordUndo': { const q = seq().map(l => l.i + 1); q.pop(); S.course.text = q.join('-'); save(); renderStrips(); break; }
@@ -1276,7 +1287,11 @@ document.addEventListener('change', e => {
     case 'sBoat': S.boat = t.value.trim(); break;
     case 'sBeep': S.beeps = t.checked; ensureAudio(); beep(1000, 150); break;
     case 'sPlot': S.plotUp = t.value; break;
-    case 'sDemo': S.demo = t.checked; save(); startGPS(); toast(S.demo ? 'Demo mode on – simulated boat' : 'Real GPS on'); break;
+    case 'sSimSpd': S.simSpeed = +t.value || 1; break;
+    case 'sDemo':
+      S.demo = t.checked;
+      if (!S.demo && S.realBackup) { S.marks = S.realBackup.marks; S.line = S.realBackup.line; S.course = S.realBackup.course; S.realBackup = null; RUN = clone(RUNDEF); saveRun(); }
+      save(); startGPS(); toast(S.demo ? 'Demo mode on – simulated boat' : 'Real GPS on – your own buoys are back'); break;
     case 'sDur': S.duration = Math.min(240, Math.max(5, +t.value || 45)); break;
     case 'sOff': S.pOffset = t.value.trim() || '0:00'; break;
     case 'sPLen': S.pLength = Math.min(300, Math.max(10, +t.value || 60)); break;
