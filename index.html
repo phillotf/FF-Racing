@@ -135,6 +135,7 @@ th{background:#000;color:#fff}
  <div class="colR">
   <canvas id="plotRace" class="plot"></canvas>
   <div class="row wrap">
+    <button class="b grow" data-act="goFinish" id="goFinBtn">Go to finish</button>
     <button class="b grow" data-act="finish">Finish now</button>
     <button class="b grow" data-act="gpx">Save track (GPX)</button>
   </div>
@@ -181,13 +182,21 @@ th{background:#000;color:#fff}
     <input id="courseText" class="big" placeholder="e.g. 1-3-2-5 or 1p 3s 2p" autocomplete="off" autocapitalize="characters">
   </label>
   <div class="small">Use mark numbers. Add p or s for port or starboard rounding (shown on screen only).</div>
-  <div class="row">
-    <span class="small grow">Laps</span>
-    <button class="b sm" data-act="lap-">−</button>
-    <span id="vLaps" style="font-size:36px;font-weight:900;min-width:50px;text-align:center">2</span>
-    <button class="b sm" data-act="lap+">+</button>
+  <div class="small">The course repeats lap after lap until the time is up.</div>
+  <h2>Race type</h2>
+  <div class="row wrap">
+    <button class="b grow" data-act="typeTimed" id="btnTimed">Timed race</button>
+    <button class="b grow" data-act="typePursuit" id="btnPursuit">Pursuit race</button>
   </div>
-  <label>Finish at <select id="finishSel"></select></label>
+  <div id="timedSet">
+    <div class="set"><span>Race length, minutes</span><input id="sDur" type="number" min="5" max="240" inputmode="numeric"></div>
+  </div>
+  <div id="pursuitSet">
+    <div class="set"><span>My start, minutes after the first start (e.g. 6:30)</span><input id="sOff" type="text" inputmode="decimal" style="width:110px;text-align:center"></div>
+    <div class="set"><span>Race ends, minutes after the first start</span><input id="sPLen" type="number" min="10" max="300" inputmode="numeric"></div>
+    <div class="small">The Start countdown is for the first start. The app then counts down to your start and ends the race at the finish time.</div>
+  </div>
+  <h2>One lap</h2>
   <table id="legTable"></table>
   <div class="row wrap" style="margin-top:10px">
     <button class="b grow" data-act="resetLegs">Go back to leg 1</button>
@@ -197,7 +206,8 @@ th{background:#000;color:#fff}
 <!-- ===================== MARKS ===================== -->
 <section id="tab-marks" class="tab">
   <h2>Marks</h2>
-  <div class="small">“Here now” saves your position as you pass the buoy. “Average 10 s” is more accurate if you can hold position next to it. You can also type or paste coordinates.</div>
+  <div class="row wrap"><button class="b inv grow" data-act="newRace">New race – clear marks &amp; start line</button></div>
+  <div class="small">The buoys move every race. “Here now” saves your position as you pass the buoy. “Average 10 s” is more accurate if you can hold position next to it. You can also type or paste coordinates.</div>
   <div id="markList"></div>
   <div class="row wrap">
     <button class="b grow" data-act="addMark">+ Add mark</button>
@@ -232,11 +242,11 @@ th{background:#000;color:#fff}
   <input id="fileIn" type="file" accept=".json,application/json" class="hidden">
   <h2>How to use</h2>
   <div class="help">
-    <p><b>1. Marks:</b> save each buoy once (they stay saved). Then check them on the plot.</p>
+    <p><b>1. Marks:</b> the buoys move every race, so press “New race” on the MARKS tab and save each buoy as you sail past it before the start. Check them on the plot.</p>
     <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
-    <p><b>3. Course:</b> type the order from the board, for example <b>1-3-2-5</b>, then set the laps.</p>
-    <p><b>4. Start:</b> ping the committee boat and the pin as you sail past each end. Press Start when the 5‑minute signal goes, and use “Sync min” to round to the nearest minute when you hear a signal. At 0:00 the app switches to the Race screen and starts recording your track.</p>
-    <p><b>5. Racing:</b> the next mark advances automatically once you pass inside the rounding radius. Use ◀ ▶ if you need to correct it.</p>
+    <p><b>3. Course:</b> type the order from the board, for example <b>1-3-2-5</b>, and choose Timed (45 min) or Pursuit. The course repeats until the time is up.</p>
+    <p><b>4. Start:</b> for a pursuit race, Start counts down to the first start, then to your own start. Ping the committee boat and the pin as you sail past each end. Press Start when the 5‑minute signal goes, and use “Sync min” to round to the nearest minute when you hear a signal. At 0:00 the app switches to the Race screen and starts recording your track.</p>
+    <p><b>5. Racing:</b> the next mark advances automatically once you pass inside the rounding radius. Use ◀ ▶ if you need to correct it. The timer shows the time left. In a timed race, press “Go to finish” when you are heading for the line. A pursuit race ends by itself at the finish time.</p>
     <p>No compass is needed: heading comes from GPS while you are moving. The screen stays on while the app is open.</p>
   </div>
 </section>
@@ -287,11 +297,11 @@ const DEF = {
   boat: 'FF 3366',
   marks: [1, 2, 3, 4, 5].map(n => ({ name: 'Mark ' + n, lat: null, lon: null })),
   line: { boat: null, pin: null },
-  course: { text: '1-2-3', laps: 2, finish: 'line' },
+  course: { text: '1-2-3' }, raceType: 'timed', duration: 45, pOffset: '0:00', pLength: 60,
   wind: 225, up: 45, downTWA: 150, radius: 20, cdMin: 5,
   beeps: true, windUp: true, demo: false
 };
-const RUNDEF = { cdEnd: null, raceStart: null, finished: null, leg: 0, track: [] };
+const RUNDEF = { cdEnd: null, firstStart: null, raceStart: null, raceEnd: null, finished: null, toFinish: false, leg: 0, track: [] };
 function load(k, d) {
   try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(clone(d), v) : clone(d); }
   catch (e) { return clone(d); }
@@ -308,20 +318,26 @@ let tackHist = [], tackSide = null, estWind = null;
 let activeTab = 'race', lastSec = null, toastT = null;
 
 /* ---------- course ---------- */
-function legs() {
+function seq() {
   const toks = String(S.course.text || '').toUpperCase().split(/[\s,\-–>\/]+/).filter(Boolean);
-  const seq = [];
+  const q = [];
   for (const t of toks) {
     const m = t.match(/^(\d+)([PS])?$/); if (!m) continue;
     const i = +m[1] - 1; if (i < 0 || i >= S.marks.length) continue;
-    seq.push({ type: 'mark', i, side: m[2] || '' });
+    q.push({ type: 'mark', i, side: m[2] || '' });
   }
-  let all = [];
-  const laps = Math.max(1, S.course.laps | 0);
-  for (let l = 1; l <= laps; l++) all = all.concat(seq.map(x => Object.assign({ lap: l }, x)));
-  if (S.course.finish === 'line') all.push({ type: 'finish' });
-  else { const i = (+S.course.finish) - 1; if (i >= 0 && i < S.marks.length) all.push({ type: 'finishmark', i }); }
-  return all;
+  return q;
+}
+// leg n of an endless course (it repeats until time is up); finish line once "Go to finish" is pressed
+function legAt(n) {
+  if (RUN.toFinish) return { type: 'finish' };
+  const q = seq(); if (!q.length) return null;
+  return Object.assign({ lap: Math.floor(n / q.length) + 1 }, q[n % q.length]);
+}
+function parseMin(v) { // "6:30" or "6.5" -> seconds
+  const t = String(v || '0').trim();
+  if (t.includes(':')) { const [m, ss] = t.split(':'); return (+m || 0) * 60 + (+ss || 0); }
+  return Math.round((parseFloat(t.replace(',', '.')) || 0) * 60);
 }
 const lineOK = () => !!(S.line.boat && S.line.pin);
 const markOK = m => m && m.lat != null && m.lon != null && !isNaN(m.lat) && !isNaN(m.lon);
@@ -334,7 +350,6 @@ function legName(leg) {
   if (!leg) return 'NO COURSE';
   if (leg.type === 'finish') return 'FINISH LINE';
   const n = (S.marks[leg.i] || {}).name || ('Mark ' + (leg.i + 1));
-  if (leg.type === 'finishmark') return 'FINISH · ' + n;
   return n + (leg.side === 'P' ? ' (port)' : leg.side === 'S' ? ' (stbd)' : '');
 }
 const racing = () => RUN.raceStart && !RUN.finished && Date.now() >= RUN.raceStart;
@@ -416,7 +431,7 @@ function feed(f) {
   render();
 }
 function autoAdvance() {
-  const L = legs(), leg = L[RUN.leg]; if (!leg) return;
+  const leg = legAt(RUN.leg); if (!leg) return;
   if (leg.type === 'finish') {
     const lc = lineCalc(); if (!lc) return;
     if (prevLineD != null && prevLineD < 0 && lc.d >= 0 && lc.onLine) finishRace();
@@ -426,12 +441,9 @@ function autoAdvance() {
   const d = dist(pos, tgt);
   if (d < S.radius) { zone.in = true; zone.min = Math.min(zone.min, d); }
   if (zone.in && (d > zone.min + 8 || d > S.radius)) {
-    if (leg.type === 'finishmark') { finishRace(); return; }
-    if (RUN.leg < L.length - 1) {
-      RUN.leg++; resetZone(); saveRun();
-      beep(1400, 150); setTimeout(() => beep(1400, 150), 220);
-      toast('Rounded – next: ' + legName(L[RUN.leg]));
-    }
+    RUN.leg++; resetZone(); saveRun();
+    beep(1400, 150); setTimeout(() => beep(1400, 150), 220);
+    toast('Rounded – next: ' + legName(legAt(RUN.leg)));
   }
 }
 
@@ -447,7 +459,7 @@ function startSim() {
 }
 function simStep() {
   let spd = 1.8, hdg = simH;
-  const leg = legs()[RUN.leg], tgt = racing() ? legTarget(leg) : null;
+  const leg = legAt(RUN.leg), tgt = racing() ? legTarget(leg) : null;
   if (tgt) {
     const b = brg(simP, tgt), rel = n180(b - S.wind);
     if (Math.abs(rel) < S.up) {
@@ -492,9 +504,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 document.addEventListener('pointerdown', () => { ensureAudio(); keepAwake(); });
 
 /* ---------- race control ---------- */
+const pursuit = () => S.raceType === 'pursuit';
+const myOffset = () => pursuit() ? parseMin(S.pOffset) * 1000 : 0;
 function startCountdown(sec) {
   ensureAudio();
-  RUN.cdEnd = Date.now() + sec * 1000; RUN.raceStart = null; RUN.finished = null; lastSec = null;
+  RUN.cdEnd = Date.now() + sec * 1000; RUN.firstStart = null; RUN.raceStart = null; RUN.raceEnd = null; RUN.finished = null; RUN.toFinish = false; lastSec = null;
   saveRun(); beep(880, 400);
 }
 function syncMin() {
@@ -503,15 +517,18 @@ function syncMin() {
   RUN.cdEnd = Date.now() + Math.max(0, Math.round(rem / 60)) * 60000; lastSec = null; saveRun();
   toast('Synced to ' + fmtTime((RUN.cdEnd - Date.now()) / 1000));
 }
-function gun(t) {
-  RUN.raceStart = t; RUN.cdEnd = null; RUN.finished = null; RUN.leg = 0; RUN.track = [];
-  resetZone(); lastSec = null; saveRun();
+function gun(t) { // t = first start (timed race: our start)
+  RUN.firstStart = t; RUN.raceStart = t + myOffset();
+  RUN.raceEnd = pursuit() ? t + S.pLength * 60000 : RUN.raceStart + S.duration * 60000;
+  RUN.cdEnd = null; RUN.finished = null; RUN.toFinish = false; RUN.leg = 0; RUN.track = [];
+  resetZone(); lastSec = null; endWarn = {}; saveRun();
   beep(660, 1200); buzz([600]);
-  showTab('race');
+  if (RUN.raceStart <= Date.now() + 500) showTab('race'); else toast('First start gone – your start in ' + fmtTime((RUN.raceStart - Date.now()) / 1000));
 }
+let endWarn = {};
 function finishRace() {
   if (!RUN.raceStart || RUN.finished) return;
-  RUN.finished = Date.now(); saveRun();
+  RUN.finished = Math.max(RUN.raceStart, Date.now()); saveRun();
   beep(880, 300); setTimeout(() => beep(1100, 600), 350);
   toast('Finished · ' + fmtTime((RUN.finished - RUN.raceStart) / 1000));
 }
@@ -525,6 +542,25 @@ function tick() {
       else if (rem % 60 === 0) { beep(880, rem === 60 ? 900 : 500); buzz([300]); }
       else if (rem === 30) beep(1000, 200);
       else if (rem <= 10) beep(1200, 120);
+    }
+  }
+  // pursuit: countdown from first start to our own start
+  if (!RUN.cdEnd && RUN.raceStart && !RUN.finished && now < RUN.raceStart) {
+    const rem = Math.ceil((RUN.raceStart - now) / 1000);
+    if (rem !== lastSec) { lastSec = rem;
+      if (rem % 60 === 0) beep(880, 500); else if (rem === 30) beep(1000, 200); else if (rem <= 10) beep(1200, 120); }
+  } else if (RUN.raceStart && !RUN.finished && now >= RUN.raceStart && !endWarn.go) {
+    endWarn.go = true; if (RUN.raceStart > RUN.firstStart) { beep(660, 1200); buzz([600]); showTab('race'); }
+  }
+  // time warnings and end of race
+  if (RUN.raceEnd && RUN.raceStart && !RUN.finished && now >= RUN.raceStart) {
+    const left = (RUN.raceEnd - now) / 1000;
+    if (left <= 300 && !endWarn.w5) { endWarn.w5 = true; if (left > 290) { beep(1000, 300); toast('5 minutes left'); } }
+    if (left <= 60 && !endWarn.w1) { endWarn.w1 = true; if (left > 50) { beep(1000, 300); setTimeout(() => beep(1000, 300), 400); toast('1 minute left'); } }
+    if (left <= 0 && !endWarn.up) {
+      endWarn.up = true; beep(660, 1500); buzz([800]);
+      if (pursuit()) { RUN.finished = RUN.raceEnd; saveRun(); toast('Pursuit race ended – note your position'); }
+      else toast('TIME UP – press “Go to finish” when heading to the line');
     }
   }
   if (pos && avgJob && now >= avgJob.until) finishAvg();
@@ -622,7 +658,7 @@ function drawPlot(cv) {
   const dirV = b => { const a = rad(b - rotA); return { x: Math.sin(a), y: -Math.cos(a) }; };
 
   // course (one lap)
-  const L = legs(), oneLap = L.filter(l => l.lap === 1 || l.type !== 'mark');
+  const oneLap = seq().concat(RUN.toFinish ? [{ type: 'finish' }] : []);
   ctx.strokeStyle = '#999'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath();
   let first = true;
   if (lineOK()) { const s = scr(mid(S.line.boat, S.line.pin)); ctx.moveTo(s.x, s.y); first = false; }
@@ -643,7 +679,7 @@ function drawPlot(cv) {
     ctx.fillText('PIN', a.x, a.y - 10); ctx.fillText('BOAT', b.x, b.y - 10);
   }
   // current leg line
-  const leg = L[RUN.leg], tgt = legTarget(leg);
+  const leg = legAt(RUN.leg), tgt = legTarget(leg);
   if (pos && tgt) { const a = scr(pos), b = scr(tgt); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
   // marks
   S.marks.forEach((m, i) => {
@@ -699,14 +735,20 @@ function timerText() {
   const now = Date.now();
   if (RUN.cdEnd) return ['START IN', fmtTime(Math.max(0, (RUN.cdEnd - now) / 1000)), true];
   if (RUN.raceStart && RUN.finished) return ['FINISHED', fmtTime((RUN.finished - RUN.raceStart) / 1000), false];
-  if (RUN.raceStart) return ['RACE TIME', fmtTime((now - RUN.raceStart) / 1000), false];
-  return ['RACE TIME', '--:--', false];
+  if (RUN.raceStart && now < RUN.raceStart) return ['YOUR START IN', fmtTime((RUN.raceStart - now) / 1000), true];
+  if (RUN.raceStart && RUN.raceEnd) {
+    const left = (RUN.raceEnd - now) / 1000;
+    return left > 0 ? ['TIME LEFT', fmtTime(left), left <= 60] : ['TIME UP', fmtTime(-left), true];
+  }
+  return ['TIME LEFT', fmtTime(pursuit() ? S.pLength * 60 - parseMin(S.pOffset) : S.duration * 60), false];
 }
 function renderRace() {
-  const L = legs(); if (RUN.leg >= L.length) RUN.leg = Math.max(0, L.length - 1);
-  const leg = L[RUN.leg], tgt = legTarget(leg);
+  const leg = legAt(RUN.leg), tgt = legTarget(leg), nq = seq().length;
   setT('nextName', leg ? legName(leg) : 'NO COURSE');
-  setT('legInfo', leg ? `Leg ${RUN.leg + 1} of ${L.length}` + (leg.lap ? ` · Lap ${leg.lap}/${S.course.laps}` : '') + (tgt ? '' : ' · mark not saved') : 'Set the course on the COURSE tab');
+  setT('legInfo', !leg ? 'Set the course on the COURSE tab' : leg.type === 'finish' ? 'Heading for the finish' + (lineOK() ? '' : ' · line not pinged') :
+    `Lap ${leg.lap} · mark ${(RUN.leg % nq) + 1} of ${nq}` + (tgt ? '' : ' · mark not saved'));
+  setT('goFinBtn', RUN.toFinish ? 'Back to course' : 'Go to finish');
+  $('#goFinBtn').classList.toggle('inv', !RUN.toFinish && !!RUN.raceEnd && Date.now() > RUN.raceEnd && !RUN.finished);
   let d = null, b = null, diff = null, vmg = null;
   if (pos && tgt) {
     d = dist(pos, tgt); b = brg(pos, tgt);
@@ -729,8 +771,9 @@ function renderRace() {
 }
 function renderStart() {
   const now = Date.now();
-  setT('cdBig', RUN.cdEnd ? fmtTime(Math.max(0, (RUN.cdEnd - now) / 1000)) : RUN.raceStart ? (RUN.finished ? 'DONE' : '+' + fmtTime((now - RUN.raceStart) / 1000)) : fmtTime(S.cdMin * 60));
-  setT('cdStartBtn', 'Start ' + S.cdMin + ':00');
+  const startAt = RUN.cdEnd ? RUN.cdEnd + myOffset() : (RUN.raceStart && now < RUN.raceStart ? RUN.raceStart : null);
+  setT('cdBig', startAt ? fmtTime(Math.max(0, (startAt - now) / 1000)) : RUN.raceStart ? (RUN.finished ? 'DONE' : '+' + fmtTime((now - RUN.raceStart) / 1000)) : fmtTime(S.cdMin * 60 + myOffset() / 1000));
+  setT('cdStartBtn', 'Start ' + S.cdMin + ':00' + (pursuit() ? ' (first start)' : ''));
   const lc = lineCalc();
   if (!lineOK()) { setT('lineInfo', 'Ping both ends of the line as you sail past them.'); }
   else if (!pos) setT('lineInfo', 'Waiting for GPS…');
@@ -738,13 +781,13 @@ function renderStart() {
     setT('vLineD', lc.d >= 0 ? String(Math.round(lc.d)) : 'OVER');
     setT('vTtl', lc.ttl == null ? '--' : fmtTime(lc.ttl));
     let burn = null;
-    if (RUN.cdEnd && lc.ttl != null) burn = (RUN.cdEnd - now) / 1000 - lc.ttl;
+    if (startAt && lc.ttl != null) burn = (startAt - now) / 1000 - lc.ttl;
     setT('vBurn', burn == null ? '--' : fmtTime(burn));
     $('#tBurn').classList.toggle('inv', burn != null && burn < 5);
     const fav = Math.abs(lc.bias) < 2 ? 'SQUARE' : lc.bias > 0 ? 'BOAT' : 'PIN';
     setT('vBias', fav); setT('uBias', fav === 'SQUARE' ? 'line is square' : `by ${Math.round(Math.abs(lc.bias))} m (${Math.round(Math.abs(lc.biasDeg))}°)`);
     setT('lineInfo', `Line length ${Math.round(lc.len)} m · you are ${lc.onLine ? 'within the line ends' : 'outside the line ends'}`);
-    $('#ocs').classList.toggle('hidden', !(RUN.cdEnd && lc.d < 0 && lc.onLine));
+    $('#ocs').classList.toggle('hidden', !(startAt && lc.d < 0 && lc.onLine));
   } else {
     ['vLineD', 'vTtl', 'vBurn', 'vBias'].forEach(id => setT(id, '--')); setT('uBias', ' ');
     $('#ocs').classList.add('hidden');
@@ -790,20 +833,24 @@ function buildMarks() {
 }
 function buildCourse() {
   const ct = $('#courseText'); if (document.activeElement !== ct) ct.value = S.course.text;
-  setT('vLaps', String(S.course.laps));
-  $('#finishSel').innerHTML = `<option value="line">Start/finish line</option>` +
-    S.marks.map((m, i) => `<option value="${i + 1}">${esc(m.name)}</option>`).join('');
-  $('#finishSel').value = S.course.finish;
-  const L = legs();
-  let prev = lineOK() ? mid(S.line.boat, S.line.pin) : null, total = 0;
-  let rows = L.map((l, n) => {
+  $('#btnTimed').classList.toggle('inv', !pursuit()); $('#btnPursuit').classList.toggle('inv', pursuit());
+  $('#timedSet').classList.toggle('hidden', pursuit()); $('#pursuitSet').classList.toggle('hidden', !pursuit());
+  if (document.activeElement !== $('#sDur')) $('#sDur').value = S.duration;
+  if (document.activeElement !== $('#sOff')) $('#sOff').value = S.pOffset;
+  if (document.activeElement !== $('#sPLen')) $('#sPLen').value = S.pLength;
+  const q = seq();
+  let prev = lineOK() ? mid(S.line.boat, S.line.pin) : null, lap = 0;
+  const cur = RUN.toFinish ? -1 : (q.length ? RUN.leg % q.length : -1);
+  const rows = q.map((l, n) => {
     const t = legTarget(l); let d = '--', b = '---', ty = '';
-    if (t && prev) { const dd = dist(prev, t); total += dd; d = Math.round(dd) + ''; const bb = brg(prev, t); b = fmtDeg(bb); ty = legType(bb); }
+    if (t && prev) { const dd = dist(prev, t); if (n > 0) lap += dd; d = Math.round(dd) + ''; const bb = brg(prev, t); b = fmtDeg(bb); ty = legType(bb); }
     prev = t || prev;
-    return `<tr${n === RUN.leg ? ' style="background:#000;color:#fff"' : ''}><td>${n + 1}</td><td>${esc(legName(l))}</td><td>${d}</td><td>${b}</td><td>${ty}</td></tr>`;
+    return `<tr${n === cur ? ' style="background:#000;color:#fff"' : ''}><td>${n + 1}</td><td>${esc(legName(l))}</td><td>${d}</td><td>${b}</td><td>${ty}</td></tr>`;
   }).join('');
-  $('#legTable').innerHTML = `<tr><th>#</th><th>To</th><th>m</th><th>Brg</th><th>Leg</th></tr>` + rows +
-    `<tr><td colspan="5">Total about ${(total / 1000).toFixed(2)} km${lineOK() ? '' : ' (ping the start line for the first leg)'}</td></tr>`;
+  if (q.length > 1) { const a = legTarget(q[q.length - 1]), z = legTarget(q[0]); if (a && z) lap += dist(a, z); }
+  $('#legTable').innerHTML = `<tr><th>#</th><th>To</th><th>m</th><th>Brg</th><th>Leg</th></tr>` +
+    (rows || '<tr><td colspan="5">Type the mark order above</td></tr>') +
+    `<tr><td colspan="5">Lap about ${(lap / 1000).toFixed(2)} km (back round to the first mark)${lineOK() ? '' : ' · ping the start line to see the first leg'}</td></tr>`;
 }
 function buildSetup() {
   $('#sWind').value = Math.round(S.wind); $('#sUp').value = S.up; $('#sDown').value = S.downTWA;
@@ -844,7 +891,7 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'tab': showTab(el.dataset.tab); return;
     case 'prev': RUN.leg = Math.max(0, RUN.leg - 1); resetZone(); saveRun(); break;
-    case 'next': RUN.leg = Math.min(Math.max(0, legs().length - 1), RUN.leg + 1); resetZone(); saveRun(); break;
+    case 'next': if (!RUN.toFinish) RUN.leg++; resetZone(); saveRun(); break;
     case 'w-5': setWind(S.wind - 5); break;
     case 'w+5': setWind(S.wind + 5); break;
     case 'w-1': setWind(S.wind - 1); break;
@@ -862,9 +909,16 @@ document.addEventListener('click', e => {
       if (!pos) { toast('No GPS fix yet'); break; }
       S.line[a === 'pingBoat' ? 'boat' : 'pin'] = { lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6) }; save();
       beep(1300, 150); toast((a === 'pingBoat' ? 'Boat' : 'Pin') + ' end saved'); break;
-    case 'lap-': S.course.laps = Math.max(1, S.course.laps - 1); save(); buildCourse(); break;
-    case 'lap+': S.course.laps = Math.min(20, S.course.laps + 1); save(); buildCourse(); break;
-    case 'resetLegs': RUN.leg = 0; resetZone(); saveRun(); buildCourse(); break;
+    case 'typeTimed': S.raceType = 'timed'; save(); buildCourse(); break;
+    case 'typePursuit': S.raceType = 'pursuit'; save(); buildCourse(); break;
+    case 'goFinish': RUN.toFinish = !RUN.toFinish; resetZone(); saveRun(); break;
+    case 'newRace':
+      if (confirm('Start a new race? This clears all marks, the start line, the timer and the track.')) {
+        S.marks.forEach(m => { m.lat = null; m.lon = null; }); S.line = { boat: null, pin: null }; save();
+        RUN = clone(RUNDEF); resetZone(); saveRun(); buildMarks(); toast('New race – save the marks as you pass them');
+      }
+      break;
+    case 'resetLegs': RUN.leg = 0; RUN.toFinish = false; resetZone(); saveRun(); buildCourse(); break;
     case 'here':
       if (!pos) { toast('No GPS fix yet'); break; }
       S.marks[i].lat = +pos.lat.toFixed(6); S.marks[i].lon = +pos.lon.toFixed(6); save();
@@ -900,7 +954,9 @@ document.addEventListener('change', e => {
     case 'sBeep': S.beeps = t.checked; ensureAudio(); beep(1000, 150); break;
     case 'sWindUp': S.windUp = t.checked; break;
     case 'sDemo': S.demo = t.checked; save(); startGPS(); toast(S.demo ? 'Demo mode on – simulated boat' : 'Real GPS on'); break;
-    case 'finishSel': S.course.finish = t.value; save(); buildCourse(); break;
+    case 'sDur': S.duration = Math.min(240, Math.max(5, +t.value || 45)); break;
+    case 'sOff': S.pOffset = t.value.trim() || '0:00'; break;
+    case 'sPLen': S.pLength = Math.min(300, Math.max(10, +t.value || 60)); break;
     case 'fileIn': {
       const f = t.files && t.files[0]; if (!f) return;
       f.text().then(txt => {

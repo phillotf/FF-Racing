@@ -20,4 +20,5 @@ Go to **Setup → Demo mode**, then **Marks → Load demo marks**, then **Start 
 ## Notes
 - Speed and course come from the GPS, so they're only reliable while moving (above about 1 knot).
 - The app keeps the screen on. If the screen turns off, the browser stops receiving GPS.
-- Marks, course and settings are saved on the tablet. Use **Setup → Export setup** to keep a backup.
+- The buoys move every race: press **Marks → New race** before each race and save the marks as you sail past them.
+- Race types: **Timed** (default 45 minutes, the course repeats until time is up) or **Pursuit** (your start offset and the race end time are set on the Course tab).
