@@ -136,7 +136,7 @@ th{background:#000;color:#fff}
   #tab-race .nextname{font-size:clamp(20px,5.5vh,36px);white-space:nowrap;overflow:hidden}
   #tab-race .steerrow{height:58px;flex:none}
   #tab-race .steerrow .steer{white-space:nowrap;overflow:hidden;font-size:clamp(18px,5.2vh,32px)}
-  #tab-race .steer.pos{font-size:clamp(12px,3.4vh,21px)}
+  #tab-race .steerrow .steer.pos{font-size:clamp(12px,3.3vh,20px) !important}
   #tab-race .strip .sd{width:28px;height:28px;font-size:16px}
   #tab-race .strip .sd.cur{width:36px;height:36px;font-size:20px}
   #tab-race .nextname{font-size:clamp(20px,6vh,40px)}
@@ -824,16 +824,74 @@ function drawBoat(ctx, s, dirV, rotA) {
   sail(L * 0.92, L * 0.55, ang * 0.8, 3 * big);           // jib from the bow
   sail(L * 0.15, L * 0.95, ang, 4.5 * big);                // main from the mast
   ctx.beginPath(); ctx.arc(P(L * 0.15, 0).x, P(L * 0.15, 0).y, 3.5 * big, 0, Math.PI * 2); ctx.fillStyle = '#000'; ctx.fill();
-  // discreet wind arrow: comes from the wind side and points at the boat
-  const w = dirV(S.wind), from = 118 * big, to = 66 * big;
-  const t0 = { x: s.x + w.x * from, y: s.y + w.y * from }, t1 = { x: s.x + w.x * to, y: s.y + w.y * to };
-  ctx.strokeStyle = '#555'; ctx.fillStyle = '#555'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(t0.x, t0.y); ctx.lineTo(t1.x, t1.y); ctx.stroke();
-  const hx = -w.x, hy = -w.y;
-  ctx.beginPath(); ctx.moveTo(t1.x + hx * 2, t1.y + hy * 2);
-  ctx.lineTo(t1.x - hx * 9 - hy * 5, t1.y - hy * 9 + hx * 5); ctx.lineTo(t1.x - hx * 9 + hy * 5, t1.y - hy * 9 - hx * 5); ctx.closePath(); ctx.fill();
-  ctx.font = '800 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('wind', s.x + w.x * (from + 12), s.y + w.y * (from + 12)); ctx.textBaseline = 'alphabetic';
+  // wind beside the boat: three bold streaks coming from the wind side, pointing at the boat
+  const w = dirV(S.wind), pw = { x: -w.y, y: w.x }, from = 125 * big, to = 64 * big;
+  ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineCap = 'round';
+  [[-16, 0.75], [0, 1], [16, 0.75]].forEach(([off, f]) => {
+    const ox = pw.x * off * big, oy = pw.y * off * big, fr = to + (from - to) * f;
+    const a0 = { x: s.x + w.x * fr + ox, y: s.y + w.y * fr + oy }, a1 = { x: s.x + w.x * to + ox, y: s.y + w.y * to + oy };
+    ctx.lineWidth = off === 0 ? 5 : 3; ctx.setLineDash(off === 0 ? [] : [10, 6]);
+    ctx.beginPath(); ctx.moveTo(a0.x, a0.y); ctx.lineTo(a1.x, a1.y); ctx.stroke(); ctx.setLineDash([]);
+    if (off === 0) {
+      const hx = -w.x, hy = -w.y, hs = 14 * big;
+      ctx.beginPath(); ctx.moveTo(a1.x + hx * 4, a1.y + hy * 4);
+      ctx.lineTo(a1.x - hx * hs - hy * hs * 0.6, a1.y - hy * hs + hx * hs * 0.6);
+      ctx.lineTo(a1.x - hx * hs + hy * hs * 0.6, a1.y - hy * hs - hx * hs * 0.6); ctx.closePath(); ctx.fill();
+    }
+  });
+  ctx.lineCap = 'butt';
+  const lp = { x: s.x + w.x * (from + 16 * big), y: s.y + w.y * (from + 16 * big) };
+  ctx.font = '900 14px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lw = ctx.measureText('WIND').width + 10; ctx.fillStyle = '#000'; ctx.fillRect(lp.x - lw / 2, lp.y - 10, lw, 20);
+  ctx.fillStyle = '#fff'; ctx.fillText('WIND', lp.x, lp.y + 1); ctx.textBaseline = 'alphabetic';
+}
+/* Point-of-sail dial: boat fixed pointing up, wind arrow round the outside, zones shaded */
+function drawPosDial(ctx, cx, cy, R) {
+  const mv = moving(), rel = mv ? n180(S.wind - cog) : null;   // where the wind comes from, relative to the bow (+ = starboard)
+  const P = (a, r) => ({ x: cx + Math.sin(rad(a)) * r, y: cy - Math.cos(rad(a)) * r });
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R + 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.stroke();
+  if (mv) {
+    // zones measured from the wind: no-go, close-hauled, reaching, running
+    const zones = [[0, 30, '#000'], [30, 55, '#777'], [55, 150, '#d6d6d6'], [150, 180, '#fff']];
+    const a = Math.abs(rel);
+    for (const [z0, z1, col] of zones) for (const sgn of [1, -1]) {
+      const s0 = rel + sgn * z0, s1 = rel + sgn * z1;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      const st = rad(Math.min(s0, s1) - 90), en = rad(Math.max(s0, s1) - 90);
+      ctx.arc(cx, cy, R, st, en); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    }
+    // the bow sits in one zone: outline the boat's own heading line
+    ctx.strokeStyle = a < 30 ? '#fff' : '#000';
+  }
+  // compass-free boat in the middle, pointing up
+  const L = R * 0.55, B = R * 0.2;
+  ctx.beginPath(); ctx.moveTo(cx, cy - L);
+  ctx.bezierCurveTo(cx + B * 1.2, cy - L * 0.3, cx + B * 1.1, cy + L * 0.3, cx + B * 0.8, cy + L * 0.7);
+  ctx.lineTo(cx - B * 0.8, cy + L * 0.7);
+  ctx.bezierCurveTo(cx - B * 1.1, cy + L * 0.3, cx - B * 1.2, cy - L * 0.3, cx, cy - L);
+  ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#000'; ctx.stroke();
+  if (mv) {
+    // sail eased to leeward
+    const ang = Math.max(4, Math.min(85, (Math.abs(rel) - 35) / 145 * 85 + 4)), lee = rel > 0 ? -1 : 1;
+    const mx = cx, my = cy - L * 0.15, len = L * 0.75;
+    ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx + Math.sin(rad(ang)) * len * lee, my + Math.cos(rad(ang)) * len);
+    ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke(); ctx.lineCap = 'butt';
+    // wind arrow outside the dial, pointing in at the boat
+    const o = P(rel, R + 30), i = P(rel, R + 3), hx = Math.sin(rad(rel)), hy = -Math.cos(rad(rel));
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(i.x + hx * 10, i.y + hy * 10); ctx.stroke(); ctx.lineCap = 'butt';
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.moveTo(i.x, i.y);
+    ctx.lineTo(i.x + hx * 14 - hy * 9, i.y + hy * 14 + hx * 9); ctx.lineTo(i.x + hx * 14 + hy * 9, i.y + hy * 14 - hx * 9); ctx.closePath(); ctx.fill();
+  }
+  // label under the dial
+  const ps = pointOfSail();
+  ctx.font = '900 15px system-ui'; ctx.textAlign = 'center';
+  const txt = ps ? ps.name : 'NEEDS SPEED', tw = ctx.measureText(txt).width + 12;
+  ctx.fillStyle = '#000'; ctx.fillRect(cx - tw / 2, cy + R + 8, tw, 22);
+  ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + R + 24);
+  ctx.restore();
 }
 function drawPlot(cv, opt = {}) {
   if (!cv || !cv.offsetParent) return;
@@ -920,12 +978,18 @@ function drawPlot(cv, opt = {}) {
   if (pos) drawBoat(ctx, scr(pos), dirV, rotA);
   drawMarks();
   // wind arrow + north
-  const wd = dirV(S.wind + 180), ax = 40, ay = 46;
-  ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(ax - wd.x * 22, ay - wd.y * 22); ctx.lineTo(ax + wd.x * 18, ay + wd.y * 18); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(ax + wd.x * 24, ay + wd.y * 24);
-  ctx.lineTo(ax + wd.x * 10 - wd.y * 9, ay + wd.y * 10 + wd.x * 9); ctx.lineTo(ax + wd.x * 10 + wd.y * 9, ay + wd.y * 10 - wd.x * 9); ctx.closePath(); ctx.fill();
-  ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
+  if (opt.dial) {
+    const R0 = Math.max(40, Math.min(62, Math.min(W, H) * 0.12));
+    drawPosDial(ctx, R0 + 40, H - R0 - 50, R0);
+    ctx.fillStyle = '#000'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
+  } else {
+    const wd = dirV(S.wind + 180), ax = 40, ay = 46;
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#000'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(ax - wd.x * 22, ay - wd.y * 22); ctx.lineTo(ax + wd.x * 18, ay + wd.y * 18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ax + wd.x * 24, ay + wd.y * 24);
+    ctx.lineTo(ax + wd.x * 10 - wd.y * 9, ay + wd.y * 10 + wd.x * 9); ctx.lineTo(ax + wd.x * 10 + wd.y * 9, ay + wd.y * 10 - wd.x * 9); ctx.closePath(); ctx.fill();
+    ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
+  }
   // mode label
   const mode = S.plotUp === 'wind' ? 'WIND UP' : S.plotUp === 'boat' ? 'BOAT UP' : 'NORTH UP';
   ctx.font = '900 15px system-ui'; const mw = ctx.measureText(mode).width + 16;
@@ -941,8 +1005,9 @@ function drawPlot(cv, opt = {}) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 17px system-ui';
   ctx.fillText('N', nx0 + nd.x * (L2 + 15), ny0 + nd.y * (L2 + 15)); ctx.textBaseline = 'alphabetic';
   // scale bar
-  const m100 = 100 * k; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(10, H - 12); ctx.lineTo(10 + m100, H - 12); ctx.stroke();
-  ctx.font = '800 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText('100 m', 12, H - 18);
+  const m100 = 100 * k, sx0 = opt.dial ? W - 12 - m100 : 10; ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx0, H - 12); ctx.lineTo(sx0 + m100, H - 12); ctx.stroke();
+  ctx.font = '800 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText('100 m', sx0 + 2, H - 18);
 }
 
 /* ---------- rendering ---------- */
@@ -1015,7 +1080,7 @@ function renderRace() {
   const eb = $('#estBtn');
   if (estWind != null && Math.abs(n180(estWind - S.wind)) >= 4) { eb.classList.remove('hidden'); setT('estBtn', 'Use est ' + fmtDeg(estWind) + '°'); }
   else eb.classList.add('hidden');
-  drawPlot($('#plotRace'));
+  drawPlot($('#plotRace'), { dial: true });
 }
 function startInfo() {
   const now = Date.now();
