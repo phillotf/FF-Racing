@@ -57,6 +57,20 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 #tab-race.bigmap canvas.plot{height:75vh}
 #tab-race.bigmap .colL{display:none}
 .mkpane{display:flex;flex-direction:column;gap:8px}
+.strip{display:flex;align-items:center;flex-wrap:wrap;gap:4px;border:3px solid #000;border-radius:8px;padding:4px 8px;min-height:46px;margin-bottom:6px;font-weight:900}
+.strip.in{border:0;padding:0;margin:0;min-height:0;flex:1}
+.strip .sd{width:32px;height:32px;border-radius:50%;border:3px solid #000;display:inline-flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;background:#fff;color:#000;flex:none}
+.strip .sd.G{background:#0a8f3c;color:#fff}.strip .sd.R{background:#d0021b;color:#fff}
+.strip .sd.cur{width:42px;height:42px;font-size:24px;box-shadow:0 0 0 3px #fff,0 0 0 6px #000}
+.strip .sd.miss{border-style:dashed}
+.strip .ar{font-size:18px}
+.strip .lap{margin-left:auto;font-size:15px}
+.strip.big .sd{width:44px;height:44px;font-size:24px}
+.strip .empty{font-size:16px;color:#555}
+.mkcourse{display:flex;align-items:center;gap:8px;border:3px solid #000;border-radius:10px;padding:6px 8px;min-height:56px;touch-action:manipulation}
+.mkcourse .lbl{font-weight:900;font-size:15px}
+.mkcourse .edit{font-weight:900;font-size:16px;border:3px solid #000;border-radius:8px;padding:6px 10px;background:#000;color:#fff}
+.mkpad button.G{background:#0a8f3c;color:#fff}.mkpad button.R{background:#d0021b;color:#fff}
 .mksave{min-height:120px;font-size:34px !important;line-height:1.1}
 .mksave small{font-size:18px;font-weight:700}
 .mkchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -117,6 +131,14 @@ th{background:#000;color:#fff}
   #tab-race.bigmap .colL{display:none}
   .colL,.colR{display:flex;flex-direction:column;gap:5px;min-height:0;min-width:0}
   #tab-race .nextbar{margin:0}
+  #tab-race .strip{margin:0;min-height:36px;padding:1px 6px;flex-wrap:nowrap;overflow:hidden}
+  #tab-race #legInfo{display:none}
+  #tab-race .nextname{font-size:clamp(20px,5.5vh,36px)}
+  #tab-race .steerrow{height:58px;flex:none}
+  #tab-race .steerrow .steer{white-space:nowrap;overflow:hidden;font-size:clamp(18px,5.2vh,32px)}
+  #tab-race .steer.pos{font-size:clamp(12px,3.4vh,21px)}
+  #tab-race .strip .sd{width:28px;height:28px;font-size:16px}
+  #tab-race .strip .sd.cur{width:36px;height:36px;font-size:20px}
   #tab-race .nextname{font-size:clamp(20px,6vh,40px)}
   #tab-race .b.sm{min-width:52px;font-size:22px}
   #tab-race .steer{font-size:clamp(20px,7vh,44px);margin:0}
@@ -174,6 +196,7 @@ th{background:#000;color:#fff}
     <div class="nextmid"><div id="nextName" class="nextname">—</div><div id="legInfo" class="small"></div></div>
     <button class="b sm" data-act="next" aria-label="Next mark">▶</button>
   </div>
+  <div id="raceStrip" class="strip"></div>
   <!-- pre-start view: shown while the countdown is running -->
   <div id="preView" class="hidden">
     <div class="grid pregrid">
@@ -258,33 +281,6 @@ th{background:#000;color:#fff}
 </section>
 
 <!-- ===================== COURSE ===================== -->
-<section id="tab-course" class="tab">
-  <h2>Course</h2>
-  <label>Mark order from the course board
-    <input id="courseText" class="big" placeholder="e.g. 1-3-2-5 or 1p 3s 2p" autocomplete="off" autocapitalize="characters">
-  </label>
-  <div class="small">Use mark numbers. Add p or s for port or starboard rounding (shown on screen only).</div>
-  <div class="small">The course repeats lap after lap until the time is up.</div>
-  <h2>Race type</h2>
-  <div class="row wrap">
-    <button class="b grow" data-act="typeTimed" id="btnTimed">Timed race</button>
-    <button class="b grow" data-act="typePursuit" id="btnPursuit">Pursuit race</button>
-  </div>
-  <div id="timedSet">
-    <div class="set"><span>Race length, minutes</span><input id="sDur" type="number" min="5" max="240" inputmode="numeric"></div>
-  </div>
-  <div id="pursuitSet">
-    <div class="set"><span>My start, minutes after the first start (e.g. 6:30)</span><input id="sOff" type="text" inputmode="decimal" style="width:110px;text-align:center"></div>
-    <div class="set"><span>Race ends, minutes after the first start</span><input id="sPLen" type="number" min="10" max="300" inputmode="numeric"></div>
-    <div class="small">The Start countdown is for the first start. The app then counts down to your start and ends the race at the finish time.</div>
-  </div>
-  <h2>One lap</h2>
-  <table id="legTable"></table>
-  <div class="row wrap" style="margin-top:10px">
-    <button class="b grow" data-act="resetLegs">Go back to leg 1</button>
-  </div>
-</section>
-
 <!-- ===================== MARKS ===================== -->
 <section id="tab-marks" class="tab">
  <div class="colL">
@@ -292,6 +288,7 @@ th{background:#000;color:#fff}
   <div id="mkMain" class="mkpane">
     <button class="b inv mksave" data-act="mkStart">📍 I'M AT A BUOY<br><small>tap to save it</small></button>
     <div id="mkChips" class="mkchips"></div>
+    <div class="mkcourse" data-act="mkOrder"><span class="lbl">COURSE</span><div id="mkStrip" class="strip in"></div><span class="edit">✎ SET</span></div>
     <button class="b mknew" data-act="clearBuoys">Clear all buoys…</button>
   </div>
   <!-- step 1: number -->
@@ -299,6 +296,17 @@ th{background:#000;color:#fff}
     <div class="mkq">Position saved. <b>Buoy number?</b></div>
     <div class="mkpad" id="mkPad"></div>
     <button class="b mkcancel" data-act="mkCancel">Cancel</button>
+  </div>
+  <!-- course order editor -->
+  <div id="mkOrd" class="mkpane hidden">
+    <div class="mkq">Tap the buoys <b>in course order</b></div>
+    <div id="ordStrip" class="strip big"></div>
+    <div class="mkpad" id="ordPad"></div>
+    <div class="row">
+      <button class="b grow" data-act="ordUndo">⌫ Undo</button>
+      <button class="b grow" data-act="ordClear">Clear</button>
+      <button class="b inv grow" data-act="ordDone">✓ Done</button>
+    </div>
   </div>
   <!-- step 2: colour -->
   <div id="mkCol" class="mkpane hidden">
@@ -317,6 +325,19 @@ th{background:#000;color:#fff}
 
 <!-- ===================== SETUP ===================== -->
 <section id="tab-setup" class="tab">
+  <h2>Race type</h2>
+  <div class="row wrap">
+    <button class="b grow" data-act="typeTimed" id="btnTimed">Timed race</button>
+    <button class="b grow" data-act="typePursuit" id="btnPursuit">Pursuit race</button>
+  </div>
+  <div id="timedSet">
+    <div class="set"><span>Race length, minutes</span><input id="sDur" type="number" min="5" max="240" inputmode="numeric"></div>
+  </div>
+  <div id="pursuitSet">
+    <div class="set"><span>My start, minutes after the first start (e.g. 6:30)</span><input id="sOff" type="text" inputmode="decimal" style="width:110px;text-align:center"></div>
+    <div class="set"><span>Race ends, minutes after the first start</span><input id="sPLen" type="number" min="10" max="300" inputmode="numeric"></div>
+    <div class="small">The Start countdown is for the first start. The app then counts down to your start and ends the race at the finish time.</div>
+  </div>
   <h2>Wind &amp; boat</h2>
   <div class="set"><span>Wind direction (from), °</span>
     <span class="row"><button class="b sm" data-act="w-1">−</button><input id="sWind" type="number" min="0" max="359" inputmode="numeric"><button class="b sm" data-act="w+1">+</button></span></div>
@@ -341,7 +362,7 @@ th{background:#000;color:#fff}
   <div class="help">
     <p><b>1. Buoys:</b> as you pass each buoy tap <b>I'M AT A BUOY</b>, its number (1–9) and its colour. They stay saved for all the races that day. Saving a number again replaces it, holding a buoy for 1 s deletes it, and “Clear all buoys…” deletes them all (it asks first).</p>
     <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
-    <p><b>3. Course:</b> type the order from the board, for example <b>1-3-2-5</b>, and choose Timed (45 min) or Pursuit. The course repeats until the time is up.</p>
+    <p><b>3. Course:</b> on MARKS tap the COURSE box (✎ SET) and tap the buoys in the order from the board. The order shows on the Race screen with the next buoy ringed. Choose Timed or Pursuit at the top of Setup. The course repeats until the time is up.</p>
     <p><b>4. Start:</b> for a pursuit race, Start counts down to the first start, then to your own start. Ping the committee boat and the pin as you sail past each end. Press Start when the 5‑minute signal goes, and use “Sync min” to round to the nearest minute when you hear a signal. At 0:00 the app switches to the Race screen and starts recording your track.</p>
     <p><b>5. Racing:</b> the next mark advances automatically once you pass inside the rounding radius. Use ◀ ▶ if you need to correct it. The timer shows the time left. In a timed race, press “Go to finish” when you are heading for the line. A pursuit race ends by itself at the finish time.</p>
     <p><b>Lift/header bar:</b> compares your heading with your average over the last 2 minutes on this tack. Tap the bar to lock a reference heading for this tack (as on a tactical compass), and tap it again to clear it. <b>Laylines</b> (dashed S and P lines) are drawn from the next mark on beats and runs, using your tacking angle and wind setting.</p>
@@ -355,7 +376,6 @@ th{background:#000;color:#fff}
 <nav id="tabs">
   <button data-act="tab" data-tab="race" class="on">RACE</button>
   <button data-act="tab" data-tab="start">START</button>
-  <button data-act="tab" data-tab="course">COURSE</button>
   <button data-act="tab" data-tab="marks">MARKS</button>
   <button data-act="tab" data-tab="setup">SETUP</button>
 </nav>
@@ -949,6 +969,7 @@ function timerText() {
 }
 function renderRace() {
   const leg = legAt(RUN.leg), tgt = legTarget(leg), now = Date.now();
+  renderStrips();
   setT('nextName', leg ? 'NEXT: ' + legName(leg) : 'NO COURSE');
   const after = leg && leg.type !== 'finish' ? legAt(RUN.leg + 1) : null;
   setT('legInfo', !leg ? 'Set the course on the COURSE tab' : leg.type === 'finish' ? (lineOK() ? 'Cross the line to finish' : 'Ping the line on the START tab') :
@@ -1030,16 +1051,6 @@ function renderStart() {
   }
   drawPlot($('#plotStart'));
 }
-function renderMarksLive() {
-  S.marks.forEach((m, i) => {
-    const e = document.getElementById('md' + i);
-    if (e) e.textContent = (pos && markOK(m)) ? `${fmtDist(dist(pos, m)).join(' ')} · ${fmtDeg(brg(pos, m))}°` : (markOK(m) ? 'saved' : 'not set');
-    const ab = document.getElementById('ab' + i);
-    if (ab) ab.textContent = (avgJob && avgJob.i === i) ? `Saving… ${Math.max(0, Math.ceil((avgJob.until - Date.now()) / 1000))} s` : 'Average 10 s';
-    const st = document.getElementById('ms' + i); if (st) { const v = markStatus(i); if (st.textContent !== v) st.textContent = v; }
-  });
-  drawPlot($('#plotMarks'), { simple: true, min: 600 });
-}
 function render() {
   renderStatus();
   if (activeTab === 'race') renderRace();
@@ -1052,8 +1063,30 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 let mkPend = null, mkNumSel = null, mkHold = null;
 function mkShow(step) {
   $('#mkMain').classList.toggle('hidden', step !== 'main');
+  $('#mkOrd').classList.toggle('hidden', step !== 'ord');
   $('#mkNum').classList.toggle('hidden', step !== 'num');
   $('#mkCol').classList.toggle('hidden', step !== 'col');
+}
+function stripHTML(seqArr, cur, showLap) {
+  if (!seqArr.length) return '<span class="empty">no course set – tap ✎ SET on the MARKS tab</span>';
+  const parts = seqArr.map((l, n) => {
+    const m = S.marks[l.i] || {}, c = markOK(m) ? (m.color || '') : 'miss';
+    return `<span class="sd ${c}${n === cur ? ' cur' : ''}">${l.i + 1}</span>`;
+  });
+  let h = parts.join('<span class="ar">›</span>');
+  if (RUN.toFinish && showLap) h += '<span class="ar">›</span><span class="sd cur">F</span>';
+  if (showLap) { const leg = legAt(RUN.leg); if (leg && leg.lap) h += `<span class="lap">LAP ${leg.lap}</span>`; }
+  return h;
+}
+function renderStrips() {
+  const q = seq(), cur = RUN.toFinish || !q.length ? -1 : RUN.leg % q.length;
+  const r = $('#raceStrip'); if (r) { const v = stripHTML(q, cur, true); if (r.innerHTML !== v) r.innerHTML = v; }
+  const m = $('#mkStrip'); if (m) { const v = stripHTML(q, -1, false); if (m.innerHTML !== v) m.innerHTML = v; }
+  const o = $('#ordStrip'); if (o) { const v = q.length ? stripHTML(q, -1, false) : '<span class="empty">tap the numbers below…</span>'; if (o.innerHTML !== v) o.innerHTML = v; }
+}
+function buildOrdPad() {
+  $('#ordPad').innerHTML = S.marks.map((m, i) => `<button data-act="ordAdd" data-i="${i}" class="${markOK(m) ? (m.color || '') : 'used'}">${i + 1}</button>`).join('');
+  renderStrips();
 }
 function buildMarks() {
   // overview chips: one per buoy number
@@ -1070,6 +1103,7 @@ function renderMarksLive() {
     const v = !markOK(m) ? '—' : pos ? fmtDist(dist(pos, m)).join(' ') + '<br>' + fmtDeg(brg(pos, m)) + '°' : '✓';
     if (e.innerHTML !== v) e.innerHTML = v;
   });
+  renderStrips();
   drawPlot($('#plotMarks'), { simple: true, min: 600 });
 }
 // hold a saved buoy for 1 s to delete it
@@ -1085,26 +1119,12 @@ function renderMarksLive() {
   g.addEventListener('click', e => { const t = e.target.closest('.mkchip'); if (t && markOK(S.marks[+t.dataset.mk])) toast('Hold 1 s to delete buoy ' + (+t.dataset.mk + 1)); });
   g.addEventListener('contextmenu', e => e.preventDefault());
 })();
-function buildCourse() {
-  const ct = $('#courseText'); if (document.activeElement !== ct) ct.value = S.course.text;
+function buildCourse() { // race type settings (on the Setup tab)
   $('#btnTimed').classList.toggle('inv', !pursuit()); $('#btnPursuit').classList.toggle('inv', pursuit());
   $('#timedSet').classList.toggle('hidden', pursuit()); $('#pursuitSet').classList.toggle('hidden', !pursuit());
   if (document.activeElement !== $('#sDur')) $('#sDur').value = S.duration;
   if (document.activeElement !== $('#sOff')) $('#sOff').value = S.pOffset;
   if (document.activeElement !== $('#sPLen')) $('#sPLen').value = S.pLength;
-  const q = seq();
-  let prev = lineOK() ? mid(S.line.boat, S.line.pin) : null, lap = 0;
-  const cur = RUN.toFinish ? -1 : (q.length ? RUN.leg % q.length : -1);
-  const rows = q.map((l, n) => {
-    const t = legTarget(l); let d = '--', b = '---', ty = '';
-    if (t && prev) { const dd = dist(prev, t); if (n > 0) lap += dd; d = Math.round(dd) + ''; const bb = brg(prev, t); b = fmtDeg(bb); ty = legType(bb); }
-    prev = t || prev;
-    return `<tr${n === cur ? ' style="background:#000;color:#fff"' : ''}><td>${n + 1}</td><td>${esc(legName(l))}</td><td>${d}</td><td>${b}</td><td>${ty}</td></tr>`;
-  }).join('');
-  if (q.length > 1) { const a = legTarget(q[q.length - 1]), z = legTarget(q[0]); if (a && z) lap += dist(a, z); }
-  $('#legTable').innerHTML = `<tr><th>#</th><th>To</th><th>m</th><th>Brg</th><th>Leg</th></tr>` +
-    (rows || '<tr><td colspan="5">Type the mark order above</td></tr>') +
-    `<tr><td colspan="5">Lap about ${(lap / 1000).toFixed(2)} km (back round to the first mark)${lineOK() ? '' : ' · ping the start line to see the first leg'}</td></tr>`;
 }
 function buildSetup() {
   $('#sWind').value = Math.round(S.wind); $('#sUp').value = S.up; $('#sDown').value = S.downTWA;
@@ -1116,8 +1136,7 @@ function showTab(t) {
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   if (t === 'marks') { mkShow('main'); buildMarks(); }
-  if (t === 'course') buildCourse();
-  if (t === 'setup') buildSetup();
+  if (t === 'setup') { buildSetup(); buildCourse(); }
   render();
 }
 function toast(msg) {
@@ -1181,6 +1200,11 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
+    case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
+    case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
+    case 'ordUndo': { const q = seq().map(l => l.i + 1); q.pop(); S.course.text = q.join('-'); save(); renderStrips(); break; }
+    case 'ordClear': S.course.text = ''; save(); renderStrips(); break;
+    case 'ordDone': RUN.leg = 0; RUN.toFinish = false; resetZone(); saveRun(); mkShow('main'); buildMarks(); toast('Course: ' + (seq().map(l => l.i + 1).join(' › ') || 'none')); break;
     case 'mkStart':
       if (!pos) { toast('No GPS fix yet'); break; }
       ensureAudio(); beep(1300, 120);
@@ -1267,7 +1291,6 @@ document.addEventListener('change', e => {
   }
   save(); render();
 });
-$('#courseText').addEventListener('input', e => { S.course.text = e.target.value; save(); buildCourse(); });
 window.addEventListener('resize', render);
 
 /* ---------- start ---------- */
