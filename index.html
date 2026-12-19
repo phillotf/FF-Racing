@@ -911,8 +911,11 @@ function drawPlot(cv, opt = {}) {
   let x0 = Math.min(...P.map(p => p.x)), x1 = Math.max(...P.map(p => p.x)), y0 = Math.min(...P.map(p => p.y)), y1 = Math.max(...P.map(p => p.y));
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const mn = opt.min || 150;
-  const k = Math.min((W - 90) / Math.max(x1 - x0, mn), (H - 130) / Math.max(y1 - y0, mn));
-  const scr = p => { const v = rot(toXY(p, o)); return { x: W / 2 + (v.x - cx) * k, y: H / 2 + 14 - (v.y - cy) * k }; };
+  // on the race map keep a clear strip on the left for the point-of-sail dial, so it never covers buoys
+  const R0 = Math.max(40, Math.min(58, Math.min(W, H) * 0.11)), res = opt.dial ? 2 * R0 + 56 : 0;
+  const k = Math.min((W - 90 - res) / Math.max(x1 - x0, mn), (H - 130) / Math.max(y1 - y0, mn));
+  const xm = W / 2 + res / 2;
+  const scr = p => { const v = rot(toXY(p, o)); return { x: xm + (v.x - cx) * k, y: H / 2 + 14 - (v.y - cy) * k }; };
   cv._tf = { o, phi, cx, cy, k, W, H };
   const dirV = b => { const a = rad(b - rotA); return { x: Math.sin(a), y: -Math.cos(a) }; };
 
@@ -979,8 +982,9 @@ function drawPlot(cv, opt = {}) {
   drawMarks();
   // wind arrow + north
   if (opt.dial) {
-    const R0 = Math.max(40, Math.min(62, Math.min(W, H) * 0.12));
-    drawPosDial(ctx, R0 + 40, H - R0 - 50, R0);
+    ctx.fillStyle = '#fff'; ctx.fillRect(3, 24, res - 6, H - 30);
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(res, 30); ctx.lineTo(res, H - 8); ctx.stroke();
+    drawPosDial(ctx, res / 2, H - R0 - 52, R0);
     ctx.fillStyle = '#000'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
   } else {
     const wd = dirV(S.wind + 180), ax = 40, ay = 46;
