@@ -90,6 +90,10 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .mkc.green{background:#0a8f3c}.mkc.red{background:#d0021b}
 .mkcancel{min-height:56px}
 #tab-marks canvas.plot{height:42vh}
+.sens{border:3px solid #000;border-radius:8px;padding:8px;line-height:1.5}
+.sens .ok{font-weight:900}.sens .no{font-weight:900;text-decoration:line-through}
+.sens table{margin:4px 0}.sens td{text-align:left;border:0;border-bottom:1px solid #000;padding:3px 4px}
+@media (max-width:520px){#stBoat{display:none}#status{font-size:13px;gap:4px;padding:4px 6px}#status .pill{padding:1px 5px}}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
 .windrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
@@ -325,6 +329,12 @@ th{background:#000;color:#fff}
 
 <!-- ===================== SETUP ===================== -->
 <section id="tab-setup" class="tab">
+  <h2>Phone / tablet sensors</h2>
+  <div class="row wrap">
+    <button class="b inv grow" data-act="sensCheck" id="sensBtn">Check sensors</button>
+    <button class="b grow" data-act="sensCopy">Copy results</button>
+  </div>
+  <div id="sensRes" class="sens small">Press “Check sensors”, then turn and tilt the device for a few seconds.</div>
   <h2>Race type</h2>
   <div class="row wrap">
     <button class="b grow" data-act="typeTimed" id="btnTimed">Timed race</button>
@@ -524,6 +534,7 @@ function stopGPS() {
 }
 function feed(f) {
   pos = f; lastFix = Date.now();
+  if (SENS.on) { SENS.gps.push(lastFix); if (SENS.gps.length > 100) SENS.gps.shift(); }
   hist.push(f); while (hist.length && f.t - hist[0].t > 6000) hist.shift();
   let s = (f.speed != null && !isNaN(f.speed)) ? f.speed : null;
   let h = (f.heading != null && !isNaN(f.heading) && (s == null || s > 0.4)) ? f.heading : null;
@@ -1185,6 +1196,7 @@ function renderStart() {
 }
 function render() {
   renderStatus();
+  renderSens();
   if (activeTab === 'race') renderRace();
   else if (activeTab === 'start') renderStart();
   else if (activeTab === 'marks') renderMarksLive();
@@ -1312,6 +1324,53 @@ let finTimer = null, finHeld = false;
   b.addEventListener('contextmenu', e => e.preventDefault());
 })();
 
+/* ---------- sensor check ---------- */
+const SENS = { on: false, ori: null, oriAbs: null, motion: null, gyro: null, gps: [], t0: 0 };
+function sensStart() {
+  SENS.on = true; SENS.t0 = Date.now(); SENS.ori = SENS.oriAbs = SENS.motion = SENS.gyro = null; SENS.gps = [];
+  window.addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) SENS.oriAbs = { a: e.alpha, b: e.beta, g: e.gamma, t: Date.now() }; });
+  window.addEventListener('deviceorientation', e => { if (e.alpha != null || e.beta != null) SENS.ori = { a: e.alpha, b: e.beta, g: e.gamma, abs: e.absolute, t: Date.now() }; });
+  window.addEventListener('devicemotion', e => {
+    const g = e.accelerationIncludingGravity, r = e.rotationRate;
+    if (g && g.x != null) SENS.motion = { x: g.x, y: g.y, z: g.z, t: Date.now() };
+    if (r && (r.alpha != null || r.beta != null)) SENS.gyro = { a: r.alpha, b: r.beta, g: r.gamma, t: Date.now() };
+  });
+  if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) DeviceOrientationEvent.requestPermission().catch(() => {});
+  setT('sensBtn', 'Checking… (move the device)');
+}
+function sensRows() {
+  const now = Date.now(), fresh = o => o && now - o.t < 3000, f1 = v => v == null ? '–' : (+v).toFixed(1);
+  const rows = [];
+  // GPS
+  const g = SENS.gps.filter(t => now - t < 10000).length / 10;
+  rows.push(['GPS', pos ? `yes · ±${Math.round(pos.acc)} m · ${g.toFixed(1)} fixes/s` + (S.demo ? ' (DEMO – untick Demo mode for the real GPS)' : '') : 'no fix yet']);
+  // compass
+  const c = fresh(SENS.oriAbs) ? SENS.oriAbs : (fresh(SENS.ori) && SENS.ori.abs ? SENS.ori : null);
+  rows.push(['Compass (true heading)', c ? `YES · heading ${fmtDeg(360 - c.a)}°` : 'not found']);
+  // tilt
+  const t = fresh(SENS.oriAbs) ? SENS.oriAbs : fresh(SENS.ori) ? SENS.ori : null;
+  rows.push(['Tilt (heel / pitch)', t && t.b != null ? `YES · pitch ${f1(t.b)}° · roll ${f1(t.g)}°` : 'not found']);
+  rows.push(['Accelerometer', fresh(SENS.motion) ? `YES · ${f1(SENS.motion.x)}, ${f1(SENS.motion.y)}, ${f1(SENS.motion.z)} m/s²` : 'not found']);
+  rows.push(['Gyroscope (turn rate)', fresh(SENS.gyro) ? `YES · ${f1(SENS.gyro.a)}, ${f1(SENS.gyro.b)}, ${f1(SENS.gyro.g)} °/s` : 'not found']);
+  rows.push(['Keep screen on', 'wakeLock' in navigator ? (wakeLock ? 'YES (active)' : 'YES') : 'not supported']);
+  rows.push(['Vibration', 'vibrate' in navigator ? 'YES' : 'no']);
+  rows.push(['Screen', `${Math.round(window.innerWidth)}×${Math.round(window.innerHeight)} px · scale ${window.devicePixelRatio} · ${window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'}`]);
+  rows.push(['Browser', navigator.userAgent.replace(/^Mozilla\/5\.0 /, '').slice(0, 120)]);
+  return rows;
+}
+function renderSens() {
+  if (!SENS.on || activeTab !== 'setup') return;
+  const rows = sensRows();
+  const html = '<table>' + rows.map(([k, v]) => `<tr><td><b>${k}</b></td><td class="${/^(YES|yes)/.test(v) ? 'ok' : ''}">${esc(v)}</td></tr>`).join('') + '</table>';
+  const e = $('#sensRes'); if (e.innerHTML !== html) e.innerHTML = html;
+  if (Date.now() - SENS.t0 > 8000) setT('sensBtn', 'Check again');
+}
+async function sensCopy() {
+  const txt = sensRows().map(([k, v]) => k + ': ' + v).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Copied – paste it into the chat'); }
+  catch (e) { toast('Could not copy – take a screenshot instead'); }
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -1340,6 +1399,8 @@ document.addEventListener('click', e => {
       demoMarks(); S.course.text = '1-2-3'; save(); buildSetup();
       startCountdown(30); showTab('race'); toast('Demo race – start in 30 seconds');
       break;
+    case 'sensCheck': sensStart(); break;
+    case 'sensCopy': if (!SENS.on) sensStart(); sensCopy(); break;
     case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
     case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
     case 'ordUndo': { const q = seq().map(l => l.i + 1); q.pop(); S.course.text = q.join('-'); save(); renderStrips(); break; }
