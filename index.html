@@ -359,6 +359,32 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   #tab-marks .mkchip{min-height:0;height:min(15vh,110px)}
   #tab-marks .mkchip .dot{width:min(9vh,64px);height:min(9vh,64px);font-size:min(5vh,36px)}
 }
+
+.mkb{font-size:17px !important;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mkb small{font-size:12px;font-weight:800}
+@media (max-width:560px) and (orientation:portrait){
+  #tab-marks .mkchip{min-height:86px}
+  #tab-marks .mkchip .dot{width:56px;height:56px;font-size:32px}
+  #tab-marks canvas.plot{height:calc(100dvh - 740px) !important;min-height:70px}
+  #tab-marks .mknew{min-height:44px}
+}
+
+/* ===== heel bar ===== */
+.heelbar{display:flex;align-items:center;gap:6px;border:3px solid #000;border-radius:10px;padding:2px 8px;min-height:58px}
+.heelbar.inv{background:#000;color:#fff}
+.heelbar.inv .hbtrack{border-color:#fff}.heelbar.inv .hbfill,.heelbar.inv .hbmid{background:#fff}
+.hbl{font-size:13px;font-weight:900;letter-spacing:.05em}
+.hbboat{width:44px;height:46px;flex:none}
+.hbv{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;white-space:nowrap}
+.hbtrack{position:relative;flex:1;height:30px;border:3px solid #000;border-radius:6px;overflow:hidden}
+.hbfill{position:absolute;top:0;bottom:0;left:50%;width:0;background:#000}
+.hbmid{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#000}
+.hbwarn{position:absolute;top:0;bottom:0;width:0;border-left:3px dashed #888}
+.hbend{position:absolute;top:50%;transform:translateY(-50%);font-size:10px;font-weight:900;color:#888}
+.hbend.l{left:4px}.hbend.r{right:4px}
+#tab-race .mini{grid-template-columns:repeat(3,1fr)}
+#tab-race .mini .mv{font-size:30px}
+@media (orientation:landscape){ .heelbar{min-height:0;padding:2px 8px} .hbv{font-size:clamp(22px,4.5vh,34px)} .hbboat{height:min(46px,6vh)} }
 </style>
 </head>
 <body>
@@ -399,9 +425,15 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <div class="t4" id="tTime"><span class="l4" id="lTime">TIME LEFT</span><span class="v4" id="vTime">--:--</span><span class="u4">min:sec</span></div>
       <div class="t4"><span class="l4">VMG TO MARK</span><span class="v4" id="vVmg">--</span><span class="u4" id="uVmg">kn</span></div>
     </div>
+    <div id="heelBar" class="heelbar">
+      <span class="hbl">HEEL</span>
+      <svg class="hbboat" viewBox="-22 -40 44 46" aria-hidden="true"><g id="hbRot"><line x1="0" y1="2" x2="0" y2="-36" stroke="currentColor" stroke-width="4"/><path d="M-18 0 Q0 12 18 0 Z" fill="currentColor"/><path d="M0 -34 L0 -4 L13 -4 Z" fill="currentColor" opacity=".55"/></g></svg>
+      <span class="hbv" id="vHeel">--</span>
+      <div class="hbtrack"><div class="hbwarn" id="hbWL"></div><div class="hbwarn" id="hbWR"></div><div class="hbfill" id="hbFill"></div><div class="hbmid"></div>
+        <span class="hbend l">PORT</span><span class="hbend r">STBD</span></div>
+    </div>
     <div class="mini">
       <div class="m1"><span class="ml" id="lHdg">HEADING</span><span class="mv" id="vHdg">---</span><span class="mu" id="uHdg">&nbsp;</span></div>
-      <div class="m1" id="tHeel"><span class="ml">HEEL</span><span class="mv" id="vHeel">--</span><span class="mu" id="uHeel">&nbsp;</span></div>
       <div class="m1"><span class="ml">WIND ANGLE</span><span class="mv" id="vTwa">--</span><span class="mu" id="uTwa">&nbsp;</span></div>
       <div class="m1"><span class="ml">TACKS</span><span class="mv" id="vTacks">0</span><span class="mu" id="uTacks">gybes 0</span></div>
     </div>
@@ -485,6 +517,11 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <span class="mklt">START<br>LINE</span>
       <button class="b mkl" data-act="pingBoat" id="boatBtn">⚑ BOAT END</button>
     </div>
+    <div class="mkline">
+      <button class="b mkl mkb" data-act="heelZero" id="mkHeelBtn">ZERO HEEL<small id="mkHeelS">boat level</small></button>
+      <span class="mklt">BOAT<br>SETUP</span>
+      <button class="b mkl mkb" data-act="compAlign" id="mkCompBtn">ALIGN COMPASS<small id="mkCompS">sail straight</small></button>
+    </div>
     <div class="mkcourse" data-act="mkOrder"><span class="lbl">COURSE</span><div id="mkStrip" class="strip in"></div><span class="edit">✎ SET</span></div>
     <button class="b mknew" data-act="clearBuoys">Clear all buoys…</button>
   </div>
@@ -532,6 +569,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   </div>
   <div id="sensRes" class="sens small">Press “Check sensors”, then turn and tilt the device for a few seconds.</div>
   <h2>Compass &amp; heel</h2>
+  <div class="small"><b>Zero heel</b> and <b>Align compass</b> are also on the MARKS tab for quick boat setup.</div>
   <div class="set"><span>Use the phone compass for heading</span><input id="sComp" type="checkbox"></div>
   <div class="small">Best: phone upright (portrait), screen facing you, back pointing at the bow. Lying flat also works if the top edge points at the bow. Don't use a magnetic holder – magnets upset the compass. Then, sailing a straight line at speed, press “Align compass” once.</div>
   <div class="row wrap">
@@ -1409,6 +1447,21 @@ function drawRose(cv) {
   ctx.textBaseline = 'alphabetic';
 }
 
+// heel bar: number, tilting boat, and a bar to ±30° with the warning limit marked
+function renderHeel() {
+  const hb = $('#heelBar'); if (!hb) return;
+  const wl = 50 - Math.min(30, S.heelWarn) / 30 * 50, wr = 50 + Math.min(30, S.heelWarn) / 30 * 50;
+  $('#hbWL').style.left = wl + '%'; $('#hbWR').style.left = wr + '%';
+  if (!heelOK()) { setT('vHeel', '--'); $('#hbFill').style.width = '0'; hb.classList.remove('inv'); $('#hbRot').setAttribute('transform', ''); return; }
+  const h = CMP.heel, ah = Math.abs(h), stbd = h < 0, over = ah > S.heelWarn;
+  setT('vHeel', Math.round(ah) + '°' + (ah < 1 ? '' : stbd ? ' S' : ' P'));
+  const w = Math.min(30, ah) / 30 * 50, f = $('#hbFill');
+  f.style.width = w + '%'; f.style.left = (stbd ? 50 : 50 - w) + '%';
+  $('#hbRot').setAttribute('transform', 'rotate(' + (stbd ? ah : -ah).toFixed(1) + ')');
+  hb.classList.toggle('inv', over);
+  if (over && !heelWas) { beep(500, 250); buzz([150]); }
+  heelWas = over;
+}
 // one clear instruction for the helm
 function heroCalc(leg, tgt, b, diff) {
   if (!leg) return { main: 'SET THE COURSE', sub: 'MARKS tab → COURSE ✎ SET', level: 'warn' };
@@ -1504,13 +1557,7 @@ function renderRace() {
   // small numbers
   if (compassOK()) { setT('lHdg', 'HEADING'); setT('vHdg', fmtDeg(CMP.hdg)); setT('uHdg', 'compass'); }
   else { setT('lHdg', 'COURSE'); setT('vHdg', moving() ? fmtDeg(cog) : '---'); setT('uHdg', 'GPS'); }
-  if (heelOK()) {
-    const h = CMP.heel, ah = Math.abs(h);
-    setT('vHeel', Math.round(ah) + '°'); setT('uHeel', ah < 1 ? 'flat' : (h < 0 ? 'to stbd' : 'to port'));
-    $('#tHeel').classList.toggle('inv', ah > S.heelWarn);
-    if (ah > S.heelWarn && !heelWas) { beep(500, 250); buzz([150]); }
-    heelWas = ah > S.heelWarn;
-  } else { setT('vHeel', '--'); setT('uHeel', 'no sensor'); $('#tHeel').classList.remove('inv'); }
+  renderHeel();
   const ps = pointOfSail();
   setT('vTwa', ps ? Math.round(ps.a) + '°' : '--'); setT('uTwa', ps ? (ps.side === 'STBD' ? 'starboard' : 'port') : ' ');
   setT('vTacks', String(RUN.tacks || 0)); setT('uTacks', 'gybes ' + (RUN.gybes || 0));
@@ -1607,6 +1654,10 @@ function buildMarks() {
   renderMarksLive();
 }
 function renderMarksLive() {
+  const hz = S.heelZero != null, nowH = heelOK() ? Math.round(Math.abs(CMP.heel)) + '° ' + (Math.abs(CMP.heel) < 1 ? '' : CMP.heel < 0 ? 'stbd' : 'port') : 'no sensor';
+  setT('mkHeelS', (hz ? '✓ set · ' : '') + 'now ' + nowH); $('#mkHeelBtn').classList.toggle('set', hz);
+  setT('mkCompS', S.compAligned ? '✓ offset ' + Math.round(S.compOff || 0) + '°' : (compassOK() ? 'sail straight >2 kn' : 'no compass'));
+  $('#mkCompBtn').classList.toggle('set', !!S.compAligned);
   setT('pinBtn', S.line.pin ? '⚑ PIN END ✓' : '⚑ PIN END'); $('#pinBtn').classList.toggle('set', !!S.line.pin);
   setT('boatBtn', S.line.boat ? '⚑ BOAT END ✓' : '⚑ BOAT END'); $('#boatBtn').classList.toggle('set', !!S.line.boat);
   S.marks.forEach((m, i) => {
@@ -1782,6 +1833,16 @@ document.addEventListener('click', e => {
     case 'w+1': setWind(S.wind + 1); break;
     case 'useEst': if (estWind != null && $('#wvBox').classList.contains('est')) { setWind(estWind); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break;
     case 'finishHint': if (!finHeld) toast('Press and hold for 1.5 s to finish'); finHeld = false; break;
+    case 'sensCheck': sensStart(); break;
+    case 'compAlign':
+      if (CMP.raw == null) { toast('No compass reading'); break; }
+      if (!moving() || sog < 1) { toast('Sail in a straight line at over 2 knots first'); break; }
+      S.compOff = Math.round(n180(cog - CMP.raw)); S.compAligned = true; CMP.hdg = null; save(); buildSetup(); beep(1300, 150); toast('Compass aligned (offset ' + S.compOff + '°)'); break;
+    case 'compReset': S.compOff = 0; S.compAligned = false; CMP.hdg = null; save(); buildSetup(); toast('Compass offset reset'); break;
+    case 'heelZero':
+      if (CMP.heelRaw == null) { toast('No tilt sensor reading'); break; }
+      S.heelZero = +CMP.heelRaw.toFixed(1); save(); buildSetup(); beep(1300, 150); toast('Heel zeroed – boat level now reads 0°'); break;
+    case 'sensCopy': if (!SENS.on) sensStart(); sensCopy(); break;
     case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
     case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
     case 'ordUndo': { const q = seq().map(l => l.i + 1); q.pop(); S.course.text = q.join('-'); save(); renderStrips(); break; }
