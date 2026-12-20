@@ -313,7 +313,8 @@ th{background:#000;color:#fff}
 }
 
 /* ===== compass page & circular pages ===== */
-.mapnums .mn4{grid-template-columns:repeat(5,1fr)}
+.mapnums .mn4{grid-template-columns:repeat(4,1fr)}
+.mapnums .heelbar{margin-top:5px}
 .cmpview{display:none}
 #tab-race.cmpPage .colL,#tab-race.cmpPage .colR{display:none !important}
 #tab-race.cmpPage #cmpView{display:flex;flex-direction:column;gap:6px}
@@ -385,6 +386,37 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
 #tab-race .mini{grid-template-columns:repeat(3,1fr)}
 #tab-race .mini .mv{font-size:30px}
 @media (orientation:landscape){ .heelbar{min-height:0;padding:2px 8px} .hbv{font-size:clamp(22px,4.5vh,34px)} .hbboat{height:min(46px,6vh)} }
+
+.c4{grid-template-columns:repeat(3,1fr) !important}
+@media (orientation:landscape){
+  #tab-race.cmpPage #cmpView{grid-template-rows:auto 1fr auto auto}
+  #tab-race.cmpPage canvas.rose{grid-row:1 / span 4}
+  #tab-race.cmpPage #cmpView .heelbar{grid-column:2;grid-row:3}
+  #tab-race.cmpPage .crow{grid-row:4}
+  #tab-race.cmpPage .c4{grid-template-columns:repeat(3,1fr) !important}
+}
+@media (max-width:560px) and (orientation:portrait){ .heelbar{min-height:50px} .hbv{font-size:30px;min-width:76px} }
+
+/* ===== wind setup ===== */
+.mkwind{display:flex;align-items:center;gap:8px;border:3px solid #000;border-radius:10px;padding:4px 8px;min-height:56px;touch-action:manipulation}
+.mkwind .lbl{font-weight:900;font-size:15px}
+.mkwind .edit{margin-left:auto;font-weight:900;font-size:16px;border:3px solid #000;border-radius:8px;padding:6px 10px;background:#000;color:#fff}
+.wdarrow{width:38px;height:38px;flex:none}
+.wdval{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+.wdfrom{font-size:14px;font-weight:800}
+.wdhead{display:flex;align-items:center;gap:8px}
+.wdbig{flex:1;text-align:center;display:flex;flex-direction:column;line-height:1}
+.wdbig #wdBig{font-size:64px;font-weight:900;font-variant-numeric:tabular-nums}
+.wdl{font-size:14px;font-weight:900}
+.wdm{min-height:64px;font-size:18px;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.wdm small{font-size:12px;font-weight:700;margin-top:2px}
+.wdm.set{background:#000;color:#fff}
+.wdtack{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.wdnote{text-align:center}
+@media (max-width:560px) and (orientation:portrait){
+  #tab-marks .colR{display:none}
+  #tab-marks .mkchip{min-height:84px}
+}
 </style>
 </head>
 <body>
@@ -425,11 +457,11 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <div class="t4" id="tTime"><span class="l4" id="lTime">TIME LEFT</span><span class="v4" id="vTime">--:--</span><span class="u4">min:sec</span></div>
       <div class="t4"><span class="l4">VMG TO MARK</span><span class="v4" id="vVmg">--</span><span class="u4" id="uVmg">kn</span></div>
     </div>
-    <div id="heelBar" class="heelbar">
+    <div class="heelbar">
       <span class="hbl">HEEL</span>
-      <svg class="hbboat" viewBox="-22 -40 44 46" aria-hidden="true"><g id="hbRot"><line x1="0" y1="2" x2="0" y2="-36" stroke="currentColor" stroke-width="4"/><path d="M-18 0 Q0 12 18 0 Z" fill="currentColor"/><path d="M0 -34 L0 -4 L13 -4 Z" fill="currentColor" opacity=".55"/></g></svg>
-      <span class="hbv" id="vHeel">--</span>
-      <div class="hbtrack"><div class="hbwarn" id="hbWL"></div><div class="hbwarn" id="hbWR"></div><div class="hbfill" id="hbFill"></div><div class="hbmid"></div>
+      <svg class="hbboat" viewBox="-22 -40 44 46" aria-hidden="true"><g class="hbRot"><line x1="0" y1="2" x2="0" y2="-36" stroke="currentColor" stroke-width="4"/><path d="M-18 0 Q0 12 18 0 Z" fill="currentColor"/><path d="M0 -34 L0 -4 L13 -4 Z" fill="currentColor" opacity=".55"/></g></svg>
+      <span class="hbv">--</span>
+      <div class="hbtrack"><div class="hbwarn hbWL"></div><div class="hbwarn hbWR"></div><div class="hbfill"></div><div class="hbmid"></div>
         <span class="hbend l">PORT</span><span class="hbend r">STBD</span></div>
     </div>
     <div class="mini">
@@ -461,7 +493,13 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <div><span id="mnL2">SPEED</span><b id="mn2">--</b></div>
       <div id="mnT3"><span id="mnL3">TIME LEFT</span><b id="mn3">--</b></div>
       <div><span id="mnL4">VMG</span><b id="mn4">--</b></div>
-      <div id="mnT5"><span id="mnL5">HEEL</span><b id="mn5">--</b></div>
+    </div>
+    <div class="heelbar">
+      <span class="hbl">HEEL</span>
+      <svg class="hbboat" viewBox="-22 -40 44 46" aria-hidden="true"><g class="hbRot"><line x1="0" y1="2" x2="0" y2="-36" stroke="currentColor" stroke-width="4"/><path d="M-18 0 Q0 12 18 0 Z" fill="currentColor"/><path d="M0 -34 L0 -4 L13 -4 Z" fill="currentColor" opacity=".55"/></g></svg>
+      <span class="hbv">--</span>
+      <div class="hbtrack"><div class="hbwarn hbWL"></div><div class="hbwarn hbWR"></div><div class="hbfill"></div><div class="hbmid"></div>
+        <span class="hbend l">PORT</span><span class="hbend r">STBD</span></div>
     </div>
   </div>
   <canvas id="plotRace" class="plot" data-act="plotMode"></canvas>
@@ -477,9 +515,15 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   <div class="mn4 c4">
     <div><span>SPEED kn</span><b id="c1">--</b></div>
     <div><span>WIND ANGLE</span><b id="c2">--</b></div>
-    <div id="cT3"><span>HEEL</span><b id="c3">--</b></div>
     <div><span id="cL4">TACK TO</span><b id="c4">--</b></div>
   </div>
+  <div class="heelbar">
+      <span class="hbl">HEEL</span>
+      <svg class="hbboat" viewBox="-22 -40 44 46" aria-hidden="true"><g class="hbRot"><line x1="0" y1="2" x2="0" y2="-36" stroke="currentColor" stroke-width="4"/><path d="M-18 0 Q0 12 18 0 Z" fill="currentColor"/><path d="M0 -34 L0 -4 L13 -4 Z" fill="currentColor" opacity=".55"/></g></svg>
+      <span class="hbv">--</span>
+      <div class="hbtrack"><div class="hbwarn hbWL"></div><div class="hbwarn hbWR"></div><div class="hbfill"></div><div class="hbmid"></div>
+        <span class="hbend l">PORT</span><span class="hbend r">STBD</span></div>
+    </div>
   <div class="row crow">
     <button class="b grow" data-act="lhRef">Lock heading (lift/header)</button>
     <button class="b grow" data-act="pageNext" id="cmpNext">NUMBERS ›</button>
@@ -522,6 +566,12 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <span class="mklt">BOAT<br>SETUP</span>
       <button class="b mkl mkb" data-act="compAlign" id="mkCompBtn">ALIGN COMPASS<small id="mkCompS">sail straight</small></button>
     </div>
+    <div class="mkwind" data-act="wdOpen">
+      <span class="lbl">WIND</span>
+      <svg class="wdarrow" viewBox="-20 -20 40 40" aria-hidden="true"><g id="wdArrowRot"><line x1="0" y1="-16" x2="0" y2="12" stroke="#000" stroke-width="4"/><path d="M0 18 L-8 6 L8 6 Z" fill="#000"/></g></svg>
+      <span class="wdval" id="wdVal">225°</span><span class="wdfrom" id="wdFrom">from SW</span>
+      <span class="edit">✎ SET</span>
+    </div>
     <div class="mkcourse" data-act="mkOrder"><span class="lbl">COURSE</span><div id="mkStrip" class="strip in"></div><span class="edit">✎ SET</span></div>
     <button class="b mknew" data-act="clearBuoys">Clear all buoys…</button>
   </div>
@@ -541,6 +591,22 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <button class="b grow" data-act="ordClear">Clear</button>
       <button class="b inv grow" data-act="ordDone">✓ Done</button>
     </div>
+  </div>
+  <!-- wind setup -->
+  <div id="mkWind" class="mkpane hidden">
+    <div class="wdhead">
+      <button class="b wbtn" data-act="wd-5">−5</button>
+      <div class="wdbig"><span class="wdl">WIND FROM</span><span id="wdBig">225°</span><span class="wdl" id="wdBigFrom">SW</span></div>
+      <button class="b wbtn" data-act="wd+5">+5</button>
+    </div>
+    <button class="b inv wdm" data-act="wdPoint">🧭 BOW INTO THE WIND – TAP NOW<small>luff head to wind (or point the back of the phone at the wind)</small></button>
+    <div class="wdtack">
+      <button class="b wdm" data-act="wdStbd" id="wdStbdBtn">CLOSE-HAULED<br>STARBOARD<small id="wdStbdS">tap while sailing</small></button>
+      <button class="b wdm" data-act="wdPort" id="wdPortBtn">CLOSE-HAULED<br>PORT<small id="wdPortS">tap while sailing</small></button>
+    </div>
+    <div class="small wdnote" id="wdTackInfo">Tack method: sail close-hauled on each tack and tap the button for that tack. The wind is halfway between – the most accurate way.</div>
+    <button class="b wdm" data-act="wdFc" id="wdFcBtn">☁ FORECAST WIND<small id="wdFcS">needs internet · Open-Meteo</small></button>
+    <button class="b inv mkcancel" data-act="wdDone">✓ DONE</button>
   </div>
   <!-- step 2: colour -->
   <div id="mkCol" class="mkpane hidden">
@@ -569,7 +635,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   </div>
   <div id="sensRes" class="sens small">Press “Check sensors”, then turn and tilt the device for a few seconds.</div>
   <h2>Compass &amp; heel</h2>
-  <div class="small"><b>Zero heel</b> and <b>Align compass</b> are also on the MARKS tab for quick boat setup.</div>
+  <div class="small"><b>Zero heel</b> and <b>Align compass</b> are also on the PRE-RACE tab for quick boat setup.</div>
   <div class="set"><span>Use the phone compass for heading</span><input id="sComp" type="checkbox"></div>
   <div class="small">Best: phone upright (portrait), screen facing you, back pointing at the bow. Lying flat also works if the top edge points at the bow. Don't use a magnetic holder – magnets upset the compass. Then, sailing a straight line at speed, press “Align compass” once.</div>
   <div class="row wrap">
@@ -613,10 +679,10 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   <input id="fileIn" type="file" accept=".json,application/json" class="hidden">
   <h2>How to use</h2>
   <div class="help">
-    <p><b>1. Buoys:</b> as you pass a buoy, tap its number on the MARKS tab (the position is taken at that moment), then tap GREEN or RED. Tapping a saved buoy again moves it to where you are; that screen also has “Delete buoy”. Buoys stay saved for all the day's races. “Clear all buoys…” deletes them all (it asks first).</p>
-    <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
+    <p><b>1. Buoys:</b> as you pass a buoy, tap its number on the PRE-RACE tab (the position is taken at that moment), then tap GREEN or RED. Tapping a saved buoy again moves it to where you are; that screen also has “Delete buoy”. Buoys stay saved for all the day's races. “Clear all buoys…” deletes them all (it asks first).</p>
+    <p><b>2. Wind:</b> on PRE-RACE tap the WIND box (✎ SET). Three ways: <b>Bow into the wind</b> – luff head to wind (or point the back of the phone at the wind) and tap; <b>Tack method</b> – sail close-hauled on starboard and tap, tack, sail close-hauled on port and tap: the wind is halfway between and your real tacking angle is saved too (the most accurate); <b>Forecast</b> – needs internet, a starting point only. Fine-tune with −5 / +5 here or on the Race screen.</p>
     <p><b>3. Course:</b> on MARKS tap the COURSE box (✎ SET) and tap the buoys in the order from the board. The order shows on the Race screen with the next buoy ringed. Choose Timed or Pursuit at the top of Setup. The course repeats until the time is up.</p>
-    <p><b>4. Start:</b> on the MARKS tab tap <b>⚑ PIN END</b> and <b>⚑ BOAT END</b> as you sail past each end of the line. The START tab is just the countdown: press Start on the 5‑minute signal and use “Sync to minute” on each signal. The Race screen then shows the countdown, distance to the line and time to burn, and switches to racing at 0:00. In a pursuit race the countdown runs to your own start.</p>
+    <p><b>4. Start:</b> on the PRE-RACE tab tap <b>⚑ PIN END</b> and <b>⚑ BOAT END</b> as you sail past each end of the line. The START tab is just the countdown: press Start on the 5‑minute signal and use “Sync to minute” on each signal. The Race screen then shows the countdown, distance to the line and time to burn, and switches to racing at 0:00. In a pursuit race the countdown runs to your own start.</p>
     <p><b>5. Racing:</b> the big box under the buoy name tells you what to do now: <b>TACK NOW</b> / <b>GYBE NOW</b> (black, with a double beep), <b>PINCHING ▸ BEAR AWAY</b> or <b>FOOTING ▸ HEAD UP</b> on a beat, <b>TOO HIGH / TOO LOW</b> on a run, and <b>◀ 9° TO BUOY</b> on a reach. Under it are the four key numbers (distance, speed, time left, VMG with time to the buoy), then heading, heel, wind angle and tack count. The buoy moves on by itself when you round it; ◀ ▶ correct it. Swipe left or right to go round the three race pages: numbers → map (with the key numbers and heel along the top) → big compass → back to numbers. When the wind box turns black, tap it to use the wind direction worked out from your course.</p>
     <p><b>Lift/header bar:</b> compares your heading with your average over the last 2 minutes on this tack. Tap the bar to lock a reference heading for this tack (as on a tactical compass), and tap it again to clear it. <b>Laylines</b> (dashed S and P lines) are drawn from the next mark on beats and runs, using your tacking angle and wind setting.</p>
     <p><b>Map:</b> tap the map to switch between WIND UP (wind fixed at the top), BOAT UP (your boat always points up and the course turns around you) and NORTH UP.</p>
@@ -629,7 +695,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
 <nav id="tabs">
   <button data-act="tab" data-tab="race" class="on">RACE</button>
   <button data-act="tab" data-tab="start">START</button>
-  <button data-act="tab" data-tab="marks">MARKS</button>
+  <button data-act="tab" data-tab="marks">PRE-RACE</button>
   <button data-act="tab" data-tab="setup">SETUP</button>
 </nav>
 <div id="toast" class="hidden"></div>
@@ -1449,24 +1515,24 @@ function drawRose(cv) {
 
 // heel bar: number, tilting boat, and a bar to ±30° with the warning limit marked
 function renderHeel() {
-  const hb = $('#heelBar'); if (!hb) return;
-  const wl = 50 - Math.min(30, S.heelWarn) / 30 * 50, wr = 50 + Math.min(30, S.heelWarn) / 30 * 50;
-  $('#hbWL').style.left = wl + '%'; $('#hbWR').style.left = wr + '%';
-  if (!heelOK()) { setT('vHeel', '--'); $('#hbFill').style.width = '0'; hb.classList.remove('inv'); $('#hbRot').setAttribute('transform', ''); return; }
-  const h = CMP.heel, ah = Math.abs(h), stbd = h < 0, over = ah > S.heelWarn;
-  setT('vHeel', Math.round(ah) + '°' + (ah < 1 ? '' : stbd ? ' S' : ' P'));
-  const w = Math.min(30, ah) / 30 * 50, f = $('#hbFill');
-  f.style.width = w + '%'; f.style.left = (stbd ? 50 : 50 - w) + '%';
-  $('#hbRot').setAttribute('transform', 'rotate(' + (stbd ? ah : -ah).toFixed(1) + ')');
-  hb.classList.toggle('inv', over);
+  const ok = heelOK(), h = ok ? CMP.heel : 0, ah = Math.abs(h), stbd = h < 0, over = ok && ah > S.heelWarn;
+  const wl = 50 - Math.min(30, S.heelWarn) / 30 * 50, wr = 50 + Math.min(30, S.heelWarn) / 30 * 50, w = Math.min(30, ah) / 30 * 50;
+  const txt = !ok ? '--' : Math.round(ah) + '°' + (ah < 1 ? '' : stbd ? ' S' : ' P');
+  document.querySelectorAll('.heelbar').forEach(hb => {
+    hb.querySelector('.hbWL').style.left = wl + '%'; hb.querySelector('.hbWR').style.left = wr + '%';
+    const v = hb.querySelector('.hbv'); if (v.textContent !== txt) v.textContent = txt;
+    const f = hb.querySelector('.hbfill'); f.style.width = (ok ? w : 0) + '%'; f.style.left = (stbd ? 50 : 50 - w) + '%';
+    hb.querySelector('.hbRot').setAttribute('transform', ok ? 'rotate(' + (stbd ? ah : -ah).toFixed(1) + ')' : '');
+    hb.classList.toggle('inv', over);
+  });
   if (over && !heelWas) { beep(500, 250); buzz([150]); }
   heelWas = over;
 }
 // one clear instruction for the helm
 function heroCalc(leg, tgt, b, diff) {
-  if (!leg) return { main: 'SET THE COURSE', sub: 'MARKS tab → COURSE ✎ SET', level: 'warn' };
+  if (!leg) return { main: 'SET THE COURSE', sub: 'PRE-RACE tab → COURSE ✎ SET', level: 'warn' };
   if (!tgt) return leg.type === 'finish' ? { main: 'PING THE LINE', sub: 'START tab → ping both ends', level: 'warn' }
-                                         : { main: 'BUOY ' + (leg.i + 1) + ' NOT SAVED', sub: 'MARKS tab → I\'M AT A BUOY', level: 'warn' };
+                                         : { main: 'BUOY ' + (leg.i + 1) + ' NOT SAVED', sub: 'PRE-RACE tab → tap its number at the buoy', level: 'warn' };
   const t = tactics(b), ps = pointOfSail(), ts = targetStatus();
   if (head() == null) return { main: 'WAITING FOR SPEED', sub: 'needs about 1 knot (or the compass)', level: '' };
   if (t.alert) return { main: t.act, sub: t.text, level: 'act' };
@@ -1492,12 +1558,8 @@ function renderSidePages(text, act, pre) {
   const ce = $('#cHero');
   if (text !== cHeroLast) { ce.textContent = text; fitText(ce, mheMax(), 14); cHeroLast = text; }
   ce.classList.toggle('act', !!act);
-  const ho = heelOK(), ah = ho ? Math.abs(CMP.heel) : 0, over = ho && ah > S.heelWarn;
-  const ht = ho ? Math.round(ah) + '°' + (ah < 1 ? '' : CMP.heel < 0 ? 'S' : 'P') : '--';
-  setT('mn5', ht); $('#mnT5').classList.toggle('inv', over);
   setT('c1', sog == null ? '--' : (sog * KN).toFixed(1));
   const ps = pointOfSail(); setT('c2', ps ? Math.round(ps.a) + '°' + (ps.side === 'STBD' ? 'S' : 'P') : '--');
-  setT('c3', ht); $('#cT3').classList.toggle('inv', over);
   const ot = otherTackHeading(); setT('cL4', ot ? ot.lab : 'COURSE'); setT('c4', ot ? fmtDeg(ot.h) + '°' : moving() ? fmtDeg(cog) + '°' : '--');
   setT('cmpNext', 'NUMBERS ›');
   if (racePage === 2) drawRose($('#cmpRose'));
@@ -1535,7 +1597,7 @@ function renderRace() {
     setT('mnL1', 'TO LINE'); setT('mn1', ld); setT('mnL2', 'BURN'); setT('mn2', burn);
     setT('mnL3', 'SPEED'); setT('mn3', sp); setT('mnL4', 'FAV END'); setT('mn4', fv);
     $('#mnT3').classList.remove('inv');
-    renderSidePages(mt, ocs, true);
+    renderSidePages(mt, ocs, true); renderHeel();
     if (racePage !== 2) drawPlot($('#plotRace'), { dial: true });
     return;
   }
@@ -1604,7 +1666,7 @@ function renderStart() {
   setT('cdBig', startAt ? fmtTime(Math.max(0, (startAt - now) / 1000)) : RUN.raceStart ? (RUN.finished ? fmtTime((RUN.finished - RUN.raceStart) / 1000) : fmtTime((now - RUN.raceStart) / 1000)) : fmtTime(S.cdMin * 60 + myOffset() / 1000));
   setT('cdStartBtn', 'Start ' + S.cdMin + ':00' + (pursuit() ? ' (first start)' : ''));
   setT('cdInfo', (pursuit() ? `Pursuit race · your start ${S.pOffset} after the first start · ends ${S.pLength} min after it` : `Timed race · ${S.duration} minutes`) +
-    ' · ' + (lineOK() ? 'start line saved ✓' : 'start line not saved – MARKS tab'));
+    ' · ' + (lineOK() ? 'start line saved ✓' : 'start line not saved – PRE-RACE tab'));
 }
 function render() {
   renderStatus();
@@ -1619,12 +1681,13 @@ function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<':
 let mkPend = null, mkNumSel = null, mkHold = null;
 function mkShow(step) {
   $('#mkMain').classList.toggle('hidden', step !== 'main');
+  $('#mkWind').classList.toggle('hidden', step !== 'wind');
   $('#mkOrd').classList.toggle('hidden', step !== 'ord');
   $('#mkNum').classList.toggle('hidden', step !== 'num');
   $('#mkCol').classList.toggle('hidden', step !== 'col');
 }
 function stripHTML(seqArr, cur, showLap) {
-  if (!seqArr.length) return '<span class="empty">no course set – tap ✎ SET on the MARKS tab</span>';
+  if (!seqArr.length) return '<span class="empty">no course set – tap ✎ SET on the PRE-RACE tab</span>';
   const parts = seqArr.map((l, n) => {
     const m = S.marks[l.i] || {}, c = markOK(m) ? (m.color || '') : 'miss';
     return `<span class="sd ${c}${n === cur ? ' cur' : ''}">${l.i + 1}</span>`;
@@ -1653,7 +1716,48 @@ function buildMarks() {
   $('#mkPad').innerHTML = S.marks.map((m, i) => `<button data-act="mkNum" data-i="${i}" class="${markOK(m) ? 'used' : ''}">${i + 1}</button>`).join('');
   renderMarksLive();
 }
+const compassPts = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+const fromName = d => compassPts[Math.round(n360(d) / 22.5) % 16];
+let WT = { S: null, P: null };   // close-hauled headings recorded for the tack method
+function renderWindSetup() {
+  setT('wdVal', fmtDeg(S.wind) + '°'); setT('wdFrom', 'from ' + fromName(S.wind));
+  setT('wdBig', fmtDeg(S.wind) + '°'); setT('wdBigFrom', fromName(S.wind));
+  const r = $('#wdArrowRot'); if (r) r.setAttribute('transform', 'rotate(' + n360(S.wind) + ')'); // arrow drawn pointing south = wind from north
+  const fresh = x => x && Date.now() - x.t < 20 * 60000;
+  setT('wdStbdS', fresh(WT.S) ? '✓ ' + fmtDeg(WT.S.h) + '°' : 'tap while sailing'); $('#wdStbdBtn').classList.toggle('set', fresh(WT.S));
+  setT('wdPortS', fresh(WT.P) ? '✓ ' + fmtDeg(WT.P.h) + '°' : 'tap while sailing'); $('#wdPortBtn').classList.toggle('set', fresh(WT.P));
+}
+function windTackRecord(side) {
+  const h = head();
+  if (h == null) { toast('Needs boat speed or the compass'); return; }
+  WT[side] = { h, t: Date.now() };
+  const o = WT[side === 'S' ? 'P' : 'S'];
+  if (o && Date.now() - o.t < 20 * 60000) {
+    const sH = side === 'S' ? h : o.h, pH = side === 'P' ? h : o.h;
+    const ang = n180(pH - sH);                       // port heading is clockwise of starboard heading
+    if (ang < 50 || ang > 130) { toast('Those two headings do not look like two tacks (' + Math.abs(Math.round(ang)) + '° apart) – try again'); renderWindSetup(); return; }
+    setWind(n360(sH + ang / 2));
+    S.up = Math.round(ang / 2); save();
+    toast('Wind ' + fmtDeg(S.wind) + '° · your tacking angle ' + Math.round(ang) + '° (upwind angle set to ' + S.up + '°)');
+    beep(1500, 200);
+  } else { beep(1300, 120); toast((side === 'S' ? 'Starboard' : 'Port') + ' heading ' + fmtDeg(h) + '° saved – now tack and tap the other one'); }
+  renderWindSetup();
+}
+async function windForecast() {
+  const p = pos || { lat: 51.66, lon: -1.92 };
+  setT('wdFcS', 'getting forecast…');
+  try {
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(3)}&longitude=${p.lon.toFixed(3)}&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kn`;
+    const r = await fetch(u); const j = await r.json(); const c = j.current;
+    if (!c || c.wind_direction_10m == null) throw new Error('no data');
+    setWind(c.wind_direction_10m);
+    setT('wdFcS', `✓ ${fmtDeg(c.wind_direction_10m)}° · ${Math.round(c.wind_speed_10m)} kn, gusts ${Math.round(c.wind_gusts_10m)} kn`);
+    $('#wdFcBtn').classList.add('set'); toast('Forecast wind ' + fmtDeg(c.wind_direction_10m) + '° – check it on the water');
+  } catch (e) { setT('wdFcS', 'no internet or forecast unavailable'); toast('Could not get the forecast'); }
+  renderWindSetup();
+}
 function renderMarksLive() {
+  renderWindSetup();
   const hz = S.heelZero != null, nowH = heelOK() ? Math.round(Math.abs(CMP.heel)) + '° ' + (Math.abs(CMP.heel) < 1 ? '' : CMP.heel < 0 ? 'stbd' : 'port') : 'no sensor';
   setT('mkHeelS', (hz ? '✓ set · ' : '') + 'now ' + nowH); $('#mkHeelBtn').classList.toggle('set', hz);
   setT('mkCompS', S.compAligned ? '✓ offset ' + Math.round(S.compOff || 0) + '°' : (compassOK() ? 'sail straight >2 kn' : 'no compass'));
@@ -1843,6 +1947,17 @@ document.addEventListener('click', e => {
       if (CMP.heelRaw == null) { toast('No tilt sensor reading'); break; }
       S.heelZero = +CMP.heelRaw.toFixed(1); save(); buildSetup(); beep(1300, 150); toast('Heel zeroed – boat level now reads 0°'); break;
     case 'sensCopy': if (!SENS.on) sensStart(); sensCopy(); break;
+    case 'wdOpen': mkShow('wind'); renderWindSetup(); break;
+    case 'wdDone': mkShow('main'); buildMarks(); break;
+    case 'wd-5': setWind(S.wind - 5); renderWindSetup(); break;
+    case 'wd+5': setWind(S.wind + 5); renderWindSetup(); break;
+    case 'wdPoint': {
+      if (!compassOK()) { toast(S.useCompass ? 'No compass reading on this device' : 'Compass is switched off in Setup'); break; }
+      setWind(Math.round(CMP.hdg)); beep(1500, 200); buzz([80]); toast('Wind set to ' + fmtDeg(S.wind) + '° (' + fromName(S.wind) + ')'); renderWindSetup(); break;
+    }
+    case 'wdStbd': windTackRecord('S'); break;
+    case 'wdPort': windTackRecord('P'); break;
+    case 'wdFc': windForecast(); break;
     case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
     case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
     case 'ordUndo': { const q = seq().map(l => l.i + 1); q.pop(); S.course.text = q.join('-'); save(); renderStrips(); break; }
