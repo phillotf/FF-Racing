@@ -14,6 +14,7 @@ After editing any file, change `VERSION` in `sw.js`. Open the app on Wi‑Fi, th
 
 ## Using it
 - **Marks:** tap **I'M AT A BUOY**, then the buoy number (1–9) and its colour. Buoys stay saved until you clear them. Set the course order with **COURSE ✎ SET**.
-- **Start:** ping both ends of the line and start the countdown. The Race screen shows the countdown, distance to the line and time to burn.
-- **Race:** the big box tells you what to do now (tack, pinching/footing, steer to the buoy). Below it are distance, speed, time left and VMG, then heading, heel, wind angle and tack count. On a phone, swipe left for the map.
+- **Start line:** on the Marks tab tap **PIN END** and **BOAT END** as you pass each end.
+- **Start:** the Start tab is just the countdown. The Race screen shows the countdown, distance to the line and time to burn.
+- **Race:** the big box tells you what to do now (tack, pinching/footing, steer to the buoy). Below it are distance, speed, time left and VMG, then heading, heel, wind angle and tack count. Swipe left or right to go round numbers → map → compass.
 - **Setup:** race type (timed or pursuit), wind, target angles, compass alignment, heel zero, sensor check.
