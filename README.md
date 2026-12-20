@@ -1,24 +1,19 @@
 # FF Race Helper
 
-An offline race-helper web app for a Flying Fifteen, built for the Lenovo Tab M9. It uses GPS only, so no compass is needed.
+An offline race-helper web app for a Flying Fifteen. It runs in Chrome on an Android phone or tablet and uses GPS, plus the compass and tilt sensors when the device has them.
 
-## Put it on the tablet (GitHub Pages)
-1. Create a new GitHub repository, for example `ff-race`.
-2. Upload all the files from this folder: `index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png` and `icon-512.png`.
-3. In the repository, go to **Settings → Pages → Branch: main / root → Save**.
-4. On the tablet, open `https://<your-username>.github.io/ff-race/` in Chrome.
-5. Allow location access and choose **Precise**.
-6. Choose **⋮ → Add to Home screen** (or **Install app**).
-7. Open it once while you're on Wi‑Fi. After that it works offline.
+**App address:** https://phillotf.github.io/FF-Racing/
+
+## Install
+1. Open the address above in Chrome and allow **precise** location.
+2. Choose **⋮ → Install app** (or **Add to Home screen**).
+3. Open it once on Wi‑Fi. After that it works offline.
 
 ## Updating
-After you edit any file, change `VERSION` in `sw.js` (for example `ffrace-v2`). Then open the app twice while online so the tablet picks up the new version.
+After editing any file, change `VERSION` in `sw.js`. Open the app on Wi‑Fi, then close and reopen it.
 
-## Test on land
-Go to **Setup → Demo mode**, then **Marks → Load demo marks**, then **Start → Gun now**. A simulated boat will sail the course, tack on the laylines and round the marks.
-
-## Notes
-- Speed and course come from the GPS, so they're only reliable while moving (above about 1 knot).
-- The app keeps the screen on. If the screen turns off, the browser stops receiving GPS.
-- The buoys move every race: press **Marks → New race** before each race and save the marks as you sail past them.
-- Race types: **Timed** (default 45 minutes, the course repeats until time is up) or **Pursuit** (your start offset and the race end time are set on the Course tab).
+## Using it
+- **Marks:** tap **I'M AT A BUOY**, then the buoy number (1–9) and its colour. Buoys stay saved until you clear them. Set the course order with **COURSE ✎ SET**.
+- **Start:** ping both ends of the line and start the countdown. The Race screen shows the countdown, distance to the line and time to burn.
+- **Race:** the big box tells you what to do now (tack, pinching/footing, steer to the buoy). Below it are distance, speed, time left and VMG, then heading, heel, wind angle and tack count. On a phone, swipe left for the map.
+- **Setup:** race type (timed or pursuit), wind, target angles, compass alignment, heel zero, sensor check.
