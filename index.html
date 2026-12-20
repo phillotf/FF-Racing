@@ -338,6 +338,27 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   #tab-race.cmpPage .c4>div{justify-content:center}
 }
 @media (orientation:portrait) and (min-width:561px){ #tab-race.cmpPage canvas.rose{height:60vh} }
+
+/* ===== marks: big tap-to-save tiles ===== */
+.mkhint{font-size:20px;font-weight:800;text-align:center;padding:2px}
+#tab-marks .mkchips{gap:8px}
+#tab-marks .mkchip{min-height:104px;flex-direction:column;gap:2px;border-width:4px;padding:4px 2px}
+#tab-marks .mkchip .dot{width:64px;height:64px;font-size:36px;border-width:4px}
+#tab-marks .mkchip .dd{font-size:15px;text-align:center}
+#tab-marks .mkchip.empty .dd{display:none}
+#tab-marks .mkchip.empty .dot{color:#000;border-color:#000}
+#tab-marks .mkchip.empty{border-color:#000}
+#tab-marks .mkchip:active{background:#000}
+#tab-marks .mkq small{display:block;font-size:16px}
+@media (max-width:560px) and (orientation:portrait){
+  #tab-marks .mkchip{min-height:96px}
+  #tab-marks canvas.plot{height:calc(100dvh - 700px) !important;min-height:90px}
+  #tab-marks .mkc{min-height:200px}
+}
+@media (orientation:landscape){
+  #tab-marks .mkchip{min-height:0;height:min(15vh,110px)}
+  #tab-marks .mkchip .dot{width:min(9vh,64px);height:min(9vh,64px);font-size:min(5vh,36px)}
+}
 </style>
 </head>
 <body>
@@ -457,7 +478,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
  <div class="colL">
   <!-- step 0: overview -->
   <div id="mkMain" class="mkpane">
-    <button class="b inv mksave" data-act="mkStart">📍 I'M AT A BUOY<br><small>tap to save it</small></button>
+    <div class="mkhint">At a buoy? <b>Tap its number.</b></div>
     <div id="mkChips" class="mkchips"></div>
     <div class="mkline">
       <button class="b mkl" data-act="pingPin" id="pinBtn">⚑ PIN END</button>
@@ -491,7 +512,10 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <button class="mkc green" data-act="mkColG">GREEN</button>
       <button class="mkc red" data-act="mkColR">RED</button>
     </div>
-    <button class="b mkcancel" data-act="mkBack">◀ Back</button>
+    <div class="row">
+      <button class="b grow mkcancel" data-act="mkCancel">Cancel</button>
+      <button class="b grow mkcancel hidden" data-act="mkDel" id="mkDelBtn">Delete buoy</button>
+    </div>
   </div>
  </div>
  <div class="colR">
@@ -509,7 +533,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   <div id="sensRes" class="sens small">Press “Check sensors”, then turn and tilt the device for a few seconds.</div>
   <h2>Compass &amp; heel</h2>
   <div class="set"><span>Use the phone compass for heading</span><input id="sComp" type="checkbox"></div>
-  <div class="small">Mount the phone with the screen facing you and its back pointing to the bow. Then, sailing in a straight line at speed, press “Align compass” once so it matches the GPS course.</div>
+  <div class="small">Best: phone upright (portrait), screen facing you, back pointing at the bow. Lying flat also works if the top edge points at the bow. Don't use a magnetic holder – magnets upset the compass. Then, sailing a straight line at speed, press “Align compass” once.</div>
   <div class="row wrap">
     <button class="b grow" data-act="compAlign">Align compass to GPS course</button>
     <button class="b grow" data-act="compReset">Reset compass offset</button>
@@ -551,7 +575,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   <input id="fileIn" type="file" accept=".json,application/json" class="hidden">
   <h2>How to use</h2>
   <div class="help">
-    <p><b>1. Buoys:</b> as you pass each buoy tap <b>I'M AT A BUOY</b>, its number (1–9) and its colour. They stay saved for all the races that day. Saving a number again replaces it, holding a buoy for 1 s deletes it, and “Clear all buoys…” deletes them all (it asks first).</p>
+    <p><b>1. Buoys:</b> as you pass a buoy, tap its number on the MARKS tab (the position is taken at that moment), then tap GREEN or RED. Tapping a saved buoy again moves it to where you are; that screen also has “Delete buoy”. Buoys stay saved for all the day's races. “Clear all buoys…” deletes them all (it asks first).</p>
     <p><b>2. Wind:</b> set the direction the wind is coming from. Change it on the Race screen with −5 / +5 as the wind shifts. On a beat, “Use est” suggests a wind direction based on your course.</p>
     <p><b>3. Course:</b> on MARKS tap the COURSE box (✎ SET) and tap the buoys in the order from the board. The order shows on the Race screen with the next buoy ringed. Choose Timed or Pursuit at the top of Setup. The course repeats until the time is up.</p>
     <p><b>4. Start:</b> on the MARKS tab tap <b>⚑ PIN END</b> and <b>⚑ BOAT END</b> as you sail past each end of the line. The START tab is just the countdown: press Start on the 5‑minute signal and use “Sync to minute” on each signal. The Race screen then shows the countdown, distance to the line and time to burn, and switches to racing at 0:00. In a pursuit race the countdown runs to your own start.</p>
@@ -632,6 +656,8 @@ function compassHeading(alpha, beta, gamma) { // W3C formula: heading of the bac
   const x = rad(beta || 0), y = rad(gamma || 0), z = rad(alpha || 0);
   const cX = Math.cos(x), cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
   const Vx = -cZ * sY - sZ * sX * cY, Vy = -sZ * sY + cZ * sX * cY;
+  // phone lying (nearly) flat: the back points down, so use the direction of the top edge instead
+  if (Math.hypot(Vx, Vy) < 0.4) return n360(360 - (alpha || 0));
   let h = Math.atan(Vx / Vy); if (Vy < 0) h += Math.PI; else if (Vx < 0) h += 2 * Math.PI;
   return n360(deg(h));
 }
@@ -1585,23 +1611,26 @@ function renderMarksLive() {
   setT('boatBtn', S.line.boat ? '⚑ BOAT END ✓' : '⚑ BOAT END'); $('#boatBtn').classList.toggle('set', !!S.line.boat);
   S.marks.forEach((m, i) => {
     const e = document.getElementById('mkd' + i); if (!e) return;
-    const v = !markOK(m) ? '—' : pos ? fmtDist(dist(pos, m)).join(' ') + '<br>' + fmtDeg(brg(pos, m)) + '°' : '✓';
+    const v = !markOK(m) ? '—' : pos ? fmtDist(dist(pos, m)).join(' ') + ' · ' + fmtDeg(brg(pos, m)) + '°' : '✓';
     if (e.innerHTML !== v) e.innerHTML = v;
   });
   renderStrips();
   drawPlot($('#plotMarks'), { simple: true, min: 600 });
 }
-// hold a saved buoy for 1 s to delete it
+// tap a buoy number when you are at it: the position is taken at that moment, then pick the colour
 (function () {
   const g = $('#mkChips');
-  g.addEventListener('pointerdown', e => {
+  g.addEventListener('click', e => {
     const t = e.target.closest('.mkchip'); if (!t) return;
-    const i = +t.dataset.mk; if (!markOK(S.marks[i])) return;
-    mkHold = setTimeout(() => { mkHold = null; S.marks[i].lat = S.marks[i].lon = null; S.marks[i].color = null; save(); beep(500, 200); toast('Buoy ' + (i + 1) + ' deleted'); buildMarks(); }, 1000);
+    const i = +t.dataset.mk;
+    if (!pos) { toast('No GPS fix yet'); return; }
+    ensureAudio(); beep(1300, 120); buzz([60]);
+    mkPend = { lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6), acc: pos.acc }; mkNumSel = i;
+    const was = markOK(S.marks[i]);
+    $('#mkColQ').innerHTML = `Buoy ${i + 1} – <b>colour?</b><small>position taken (±${Math.round(pos.acc)} m)${was ? ' · replaces the old one' : ''}</small>`;
+    $('#mkDelBtn').classList.toggle('hidden', !was); setT('mkDelBtn', 'Delete buoy ' + (i + 1));
+    mkShow('col');
   });
-  const cancel = () => { if (mkHold) { clearTimeout(mkHold); mkHold = null; } };
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => g.addEventListener(ev, cancel));
-  g.addEventListener('click', e => { const t = e.target.closest('.mkchip'); if (t && markOK(S.marks[+t.dataset.mk])) toast('Hold 1 s to delete buoy ' + (+t.dataset.mk + 1)); });
   g.addEventListener('contextmenu', e => e.preventDefault());
 })();
 function buildCourse() { // race type settings (on the Setup tab)
@@ -1763,8 +1792,8 @@ document.addEventListener('click', e => {
       ensureAudio(); beep(1300, 120);
       mkPend = { lat: +pos.lat.toFixed(6), lon: +pos.lon.toFixed(6), acc: pos.acc }; mkShow('num'); break;
     case 'mkNum': mkNumSel = i; setT('mkColQ', ''); $('#mkColQ').innerHTML = `Buoy ${i + 1} – <b>colour?</b>`; mkShow('col'); break;
-    case 'mkBack': mkShow('num'); break;
-    case 'mkCancel': mkPend = null; mkShow('main'); break;
+    case 'mkCancel': mkPend = null; mkNumSel = null; mkShow('main'); break;
+    case 'mkDel': if (mkNumSel != null) { const m = S.marks[mkNumSel]; m.lat = m.lon = null; m.color = null; save(); beep(500, 200); toast('Buoy ' + (mkNumSel + 1) + ' deleted'); } mkPend = null; mkNumSel = null; mkShow('main'); buildMarks(); break;
     case 'mkColG': case 'mkColR':
       if (mkPend && mkNumSel != null) {
         const m = S.marks[mkNumSel]; m.lat = mkPend.lat; m.lon = mkPend.lon; m.color = a === 'mkColG' ? 'G' : 'R'; save();
