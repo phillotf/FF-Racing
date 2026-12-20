@@ -93,6 +93,37 @@ h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
 .sens{border:3px solid #000;border-radius:8px;padding:8px;line-height:1.5}
 .sens .ok{font-weight:900}.sens .no{font-weight:900;text-decoration:line-through}
 .sens table{margin:4px 0}.sens td{text-align:left;border:0;border-bottom:1px solid #000;padding:3px 4px}
+.phoneonly{display:none}
+@media (max-width:560px) and (orientation:portrait){
+  .phoneonly{display:block;width:100%;margin-top:6px}
+  #tab-race:not(.bigmap) .colR{display:none}
+  #tab-race.bigmap .colL{display:none}
+  #tab-race.bigmap canvas.plot{height:calc(100dvh - 190px)}
+  #tab-race .nextname{font-size:30px;white-space:nowrap;overflow:hidden}
+  #tab-race #legInfo{display:none}
+  #tab-race .nextbar .b.sm{min-width:48px;font-size:22px}
+  #tab-race .strip{min-height:38px;padding:2px 6px;margin-bottom:5px}
+  #tab-race .strip .sd{width:26px;height:26px;font-size:15px}
+  #tab-race .strip .sd.cur{width:34px;height:34px;font-size:19px}
+  #tab-race .steerrow{margin-bottom:5px}
+  #tab-race .steer{font-size:26px}
+  #tab-race .steer.pos{font-size:17px}
+  #tab-race .grid{gap:5px}
+  #tab-race .tile .val{font-size:clamp(34px,13vw,58px)}
+  #tab-race .tile.sm .val{font-size:clamp(28px,10vw,44px)}
+  #tab-race .tile .lbl{font-size:12px}
+  #tab-race .tile .unit{font-size:12px}
+  #tab-race .lhrow{margin:5px 0}#tab-race .lhbar{height:34px}#tab-race .lhside{width:46px;font-size:11px}
+  #tab-race .tac{font-size:15px;padding:4px 6px;margin:5px 0;min-height:0}
+  #tab-race .windrow{margin:4px 0}#tab-race .wbtn{min-height:50px !important;font-size:24px !important}
+  #tab-race .prebig{font-size:clamp(70px,26vw,120px) !important}
+  #tab-start .bigclock{font-size:clamp(70px,26vw,140px)}
+  #tab-marks .mksave{min-height:84px;font-size:26px !important}
+  #tab-marks .mkchip{min-height:52px}
+  #tab-marks .mkpad button{min-height:64px}
+  #tab-marks canvas.plot{height:calc(100dvh - 560px);min-height:140px}
+  #tab-race .colR .b{font-size:15px;padding:6px 4px;min-height:48px}
+}
 @media (max-width:520px){#stBoat{display:none}#status{font-size:13px;gap:4px;padding:4px 6px}#status .pill{padding:1px 5px}}
 .tac{font-size:20px;font-weight:900;border:3px solid #000;border-radius:8px;padding:8px;margin:6px 0;min-height:44px}
 .tac.inv{background:#000;color:#fff}
@@ -220,8 +251,8 @@ th{background:#000;color:#fff}
       <div class="tile"><div class="lbl">SOG</div><div class="val" id="vSog">--</div><div class="unit">kn</div></div>
       <div class="tile" id="tTime"><div class="lbl" id="lTime">TIME LEFT</div><div class="val" id="vTime">--:--</div><div class="unit">&nbsp;</div></div>
       <div class="tile"><div class="lbl">VMG TO MARK</div><div class="val" id="vVmg">--</div><div class="unit">kn</div></div>
-      <div class="tile sm"><div class="lbl">BRG TO MARK</div><div class="val" id="vBrg">---</div><div class="unit">°</div></div>
-      <div class="tile sm"><div class="lbl">COG</div><div class="val" id="vCog">---</div><div class="unit">°</div></div>
+      <div class="tile sm"><div class="lbl" id="lHdg">HEADING</div><div class="val" id="vHdg">---</div><div class="unit" id="uHdg">°</div></div>
+      <div class="tile sm" id="tHeel"><div class="lbl">HEEL</div><div class="val" id="vHeel">--</div><div class="unit" id="uHeel">°</div></div>
     </div>
     <div class="lhrow">
       <span class="lhside">HEADER</span>
@@ -233,6 +264,7 @@ th{background:#000;color:#fff}
     </div>
     <div id="tac" class="tac"></div>
   </div>
+  <button class="b phoneonly" data-act="bigMap">🗺 MAP  (or swipe ←)</button>
   <div class="windrow">
     <button class="b wbtn" data-act="w-5">−5</button>
     <span class="wv">WIND <span id="vWind">---°</span></span>
@@ -335,6 +367,16 @@ th{background:#000;color:#fff}
     <button class="b grow" data-act="sensCopy">Copy results</button>
   </div>
   <div id="sensRes" class="sens small">Press “Check sensors”, then turn and tilt the device for a few seconds.</div>
+  <h2>Compass &amp; heel</h2>
+  <div class="set"><span>Use the phone compass for heading</span><input id="sComp" type="checkbox"></div>
+  <div class="small">Mount the phone with the screen facing you and its back pointing to the bow. Then, sailing in a straight line at speed, press “Align compass” once so it matches the GPS course.</div>
+  <div class="row wrap">
+    <button class="b grow" data-act="compAlign">Align compass to GPS course</button>
+    <button class="b grow" data-act="compReset">Reset compass offset</button>
+  </div>
+  <div class="small" id="compInfo"></div>
+  <div class="row wrap"><button class="b grow" data-act="heelZero">Zero heel (boat upright)</button></div>
+  <div class="set"><span>Heel warning above, °</span><input id="sHeelW" type="number" min="5" max="40" inputmode="numeric"></div>
   <h2>Race type</h2>
   <div class="row wrap">
     <button class="b grow" data-act="typeTimed" id="btnTimed">Timed race</button>
@@ -432,9 +474,9 @@ const DEF = {
   line: { boat: null, pin: null },
   course: { text: '1-2-3' }, raceType: 'timed', duration: 45, pOffset: '0:00', pLength: 60,
   wind: 225, up: 45, downTWA: 150, radius: 20, cdMin: 5,
-  beeps: true, plotUp: 'wind', demo: false, simSpeed: 5
+  beeps: true, plotUp: 'wind', demo: false, simSpeed: 5, useCompass: true, compOff: 0, heelZero: null, heelWarn: 15
 };
-const RUNDEF = { cdEnd: null, firstStart: null, raceStart: null, raceEnd: null, finished: null, toFinish: false, leg: 0, track: [] };
+const RUNDEF = { tacks: 0, gybes: 0, cdEnd: null, firstStart: null, raceStart: null, raceEnd: null, finished: null, toFinish: false, leg: 0, track: [] };
 function load(k, d) {
   try { const v = JSON.parse(localStorage.getItem(k)); return v ? Object.assign(clone(d), v) : clone(d); }
   catch (e) { return clone(d); }
@@ -445,6 +487,39 @@ S.marks = S.marks.slice(0, 9);
 if (!['wind', 'boat', 'north'].includes(S.plotUp)) S.plotUp = S.windUp === false ? 'north' : 'wind';
 const MINSOG = 0.36; // m/s (~0.7 kn): below this GPS course is noise
 const moving = () => sog != null && cog != null && sog >= MINSOG;
+/* compass (direction the back of the phone points = bow when the screen faces the helm) and heel */
+const CMP = { raw: null, hdg: null, t: 0, gx: null, gy: null, gz: null, heel: null, gt: 0 };
+function compassHeading(alpha, beta, gamma) { // W3C formula: heading of the back of the device
+  const x = rad(beta || 0), y = rad(gamma || 0), z = rad(alpha || 0);
+  const cX = Math.cos(x), cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+  const Vx = -cZ * sY - sZ * sX * cY, Vy = -sZ * sY + cZ * sX * cY;
+  let h = Math.atan(Vx / Vy); if (Vy < 0) h += Math.PI; else if (Vx < 0) h += 2 * Math.PI;
+  return n360(deg(h));
+}
+window.addEventListener('deviceorientationabsolute', e => {
+  if (e.alpha == null) return;
+  const h = compassHeading(e.alpha, e.beta, e.gamma);
+  CMP.raw = h; CMP.t = Date.now();
+  const hh = n360(h + (S.compOff || 0));
+  CMP.hdg = CMP.hdg == null ? hh : n360(CMP.hdg + n180(hh - CMP.hdg) * 0.15);
+});
+window.addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  const k = 0.1; // smooth out waves
+  CMP.gx = CMP.gx == null ? g.x : CMP.gx + (g.x - CMP.gx) * k;
+  CMP.gy = CMP.gy == null ? g.y : CMP.gy + (g.y - CMP.gy) * k;
+  CMP.gz = CMP.gz == null ? g.z : CMP.gz + (g.z - CMP.gz) * k;
+  // the across-the-boat axis of the phone depends on portrait / landscape
+  const ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  const across = ang === 90 ? -CMP.gy : (ang === 270 || ang === -90) ? CMP.gy : CMP.gx;
+  const n = Math.hypot(CMP.gx, CMP.gy, CMP.gz) || 9.81;
+  CMP.heelRaw = deg(Math.asin(Math.max(-1, Math.min(1, across / n))));
+  CMP.heel = CMP.heelRaw - (S.heelZero || 0); CMP.gt = Date.now();
+});
+const compassOK = () => S.useCompass && CMP.hdg != null && Date.now() - CMP.t < 3000 && !S.demo;
+const heelOK = () => CMP.heel != null && Date.now() - CMP.gt < 3000 && !S.demo;
+// the boat's heading: compass if we have one, otherwise GPS course when moving
+const head = () => compassOK() ? CMP.hdg : (moving() ? cog : null);
 let RUN = load('ffrace_run', RUNDEF);
 function save() { try { localStorage.setItem('ffrace_setup', JSON.stringify(S)); } catch (e) {} }
 function saveRun() { try { localStorage.setItem('ffrace_run', JSON.stringify(RUN)); } catch (e) {} }
@@ -564,7 +639,10 @@ function feed(f) {
   // tack history for lift/header
   if (cog != null && sog != null && sog > 0.8) {
     const side = n180(cog - S.wind) < 0 ? 'S' : 'P';
-    if (side !== tackSide) { tackSide = side; tackHist = []; }
+    if (side !== tackSide) {
+      if (tackSide && racing()) { const up = Math.abs(n180(cog - S.wind)) < 90; if (up) RUN.tacks = (RUN.tacks || 0) + 1; else RUN.gybes = (RUN.gybes || 0) + 1; saveRun(); }
+      tackSide = side; tackHist = [];
+    }
     tackHist.push({ t: f.t, c: cog });
     while (tackHist.length && f.t - tackHist[0].t > 120000) tackHist.shift();
   }
@@ -660,7 +738,7 @@ function syncMin() {
 function gun(t) { // t = first start (timed race: our start)
   RUN.firstStart = t; RUN.raceStart = t + myOffset();
   RUN.raceEnd = pursuit() ? t + S.pLength * 60000 : RUN.raceStart + S.duration * 60000;
-  RUN.cdEnd = null; RUN.finished = null; RUN.toFinish = false; RUN.leg = 0; RUN.track = [];
+  RUN.cdEnd = null; RUN.finished = null; RUN.toFinish = false; RUN.leg = 0; RUN.track = []; RUN.tacks = 0; RUN.gybes = 0;
   resetZone(); lastSec = null; endWarn = {}; saveRun();
   beep(660, 1200); buzz([600]);
   if (RUN.raceStart <= Date.now() + 500) showTab('race'); else toast('First start gone – your start in ' + fmtTime((RUN.raceStart - Date.now()) / 1000));
@@ -773,8 +851,8 @@ function tactics(b) {
   return { text, alert };
 }
 function pointOfSail() {
-  if (!moving()) return null;
-  const twa = n180(cog - S.wind), a = Math.abs(twa), side = twa < 0 ? 'STBD' : 'PORT';
+  const hh = head(); if (hh == null) return null;
+  const twa = n180(hh - S.wind), a = Math.abs(twa), side = twa < 0 ? 'STBD' : 'PORT';
   let name;
   if (a < 30) name = 'NO-GO ZONE';
   else if (a < 55) name = 'CLOSE-HAULED';
@@ -806,7 +884,7 @@ function targetStatus() {
   if (a > 120) { const d = a - S.downTWA; return { kind: 'down', d, text: Math.abs(d) <= tol + 2 ? 'ON TARGET' : d < 0 ? `TOO HIGH ${Math.round(-d)}°` : `TOO LOW ${Math.round(d)}°`, short: Math.abs(d) <= tol + 2 ? 'ON TARGET' : d < 0 ? 'TOO HIGH' : 'TOO LOW' }; }
   return { kind: 'reach', d: 0, text: 'REACHING', short: 'REACHING' };
 }
-let noGoWas = false, curLegKind = null;
+let noGoWas = false, curLegKind = null, heelWas = false;
 function legType(b) {
   const rel = Math.abs(n180(b - S.wind));
   return rel <= S.up + 8 ? 'Beat' : rel >= S.downTWA - 8 ? 'Run' : 'Reach';
@@ -816,7 +894,7 @@ function legType(b) {
 let plotRot = null;
 /* Top-down Flying Fifteen with sails trimmed to the point of sail, plus a small wind arrow beside it */
 function drawBoat(ctx, s, dirV, rotA) {
-  const mv = moving(), hdg = mv ? cog : (plotRot ?? rotA);
+  const mv = head() != null, hdg = mv ? head() : (plotRot ?? rotA);
   const d = dirV(hdg), p = { x: -d.y, y: d.x };          // d = bow direction, p = starboard side (screen)
   const P = (f, q) => ({ x: s.x + d.x * f + p.x * q, y: s.y + d.y * f + p.y * q }); // f = forward, q = to starboard
   const big = Math.max(1, Math.min(1.6, ctx.canvas.clientWidth / 400)), L = 42 * big, B = 15 * big;
@@ -874,16 +952,18 @@ function drawBoat(ctx, s, dirV, rotA) {
   }
 }
 /* Point-of-sail dial: boat fixed pointing up, wind arrow round the outside, zones shaded */
-function drawPosDial(ctx, cx, cy, R, top) {
-  const mv = moving(), rel = mv ? n180(S.wind - cog) : null;   // wind direction relative to the bow (+ = starboard side)
+function drawPosDial(ctx, cx, cy, R, top, side) {
+  const mv = head() != null, rel = mv ? n180(S.wind - head()) : null;   // wind direction relative to the bow (+ = starboard side)
   const P = (a, r) => ({ x: cx + Math.sin(rad(a)) * r, y: cy - Math.cos(rad(a)) * r });
   const ps = pointOfSail(), ts = targetStatus();
   ctx.save();
   // big TWA and tack above the dial
   ctx.fillStyle = '#000'; ctx.textAlign = 'center';
-  ctx.font = '800 12px system-ui'; ctx.fillText('WIND ANGLE', cx, top + 12);
-  ctx.font = '900 ' + Math.round(R * 0.62) + 'px system-ui'; ctx.fillText(ps ? Math.round(ps.a) + '°' : '––', cx, top + 14 + R * 0.6);
-  ctx.font = '900 16px system-ui'; ctx.fillText(ps ? (ps.side === 'STBD' ? 'STARBOARD' : 'PORT') : '', cx, top + 34 + R * 0.6);
+  const tx = side ? side.x : cx, ty = side ? side.y : top;
+  ctx.font = '800 12px system-ui'; ctx.fillText('WIND ANGLE', tx, ty + 12);
+  ctx.font = '900 ' + Math.round(R * 0.62) + 'px system-ui'; ctx.fillText(ps ? Math.round(ps.a) + '°' : '––', tx, ty + 14 + R * 0.6);
+  ctx.font = '900 16px system-ui'; ctx.fillText(ps ? (ps.side === 'STBD' ? 'STARBOARD' : 'PORT') : '', tx, ty + 34 + R * 0.6);
+  if (side && ts) { ctx.font = '900 15px system-ui'; ctx.fillText(ts.short, tx, ty + 56 + R * 0.6); }
   // dial face (flashes when in the no-go zone)
   const nogo = !!(ps && ps.nogo), flash = nogo && (Math.floor(Date.now() / 400) % 2 === 0);
   ctx.beginPath(); ctx.arc(cx, cy, R + 4, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
@@ -915,7 +995,7 @@ function drawPosDial(ctx, cx, cy, R, top) {
     if (a < 75) { other = stbd ? S.wind + S.up : S.wind - S.up; lab = 'TACK'; }
     else if (a > 120) { other = stbd ? S.wind + S.downTWA : S.wind - S.downTWA; lab = 'GYBE'; }
     if (other != null) {
-      const ga = n180(other - cog), g = P(ga, R * 0.92);
+      const ga = n180(other - head()), g = P(ga, R * 0.92);
       ctx.setLineDash([5, 4]); ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(g.x, g.y); ctx.stroke(); ctx.setLineDash([]);
       const gl = P(ga, R * 0.55); ctx.font = '900 10px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -949,7 +1029,7 @@ function drawPosDial(ctx, cx, cy, R, top) {
   const txt = ps ? ps.name : 'NEEDS SPEED', tw = ctx.measureText(txt).width + 12;
   ctx.fillStyle = '#000'; ctx.fillRect(cx - tw / 2, cy + R + 10, tw, 22);
   ctx.fillStyle = '#fff'; ctx.fillText(txt, cx, cy + R + 26);
-  if (ts) {
+  if (ts && !side) {
     ctx.font = '900 14px system-ui';
     const t2 = ts.short, w2 = ctx.measureText(t2).width + 12, on = t2 === 'ON TARGET';
     ctx.lineWidth = 2; ctx.strokeStyle = '#000'; ctx.fillStyle = on ? '#fff' : '#000';
@@ -969,7 +1049,7 @@ function drawPlot(cv, opt = {}) {
   if (lineOK()) pts.push(S.line.boat, S.line.pin);
   if (pos) pts.push(pos);
   if (!pts.length) { ctx.fillStyle = '#000'; ctx.font = '800 20px system-ui'; ctx.textAlign = 'center'; ctx.fillText('No marks or GPS yet', W / 2, H / 2); return; }
-  if (moving()) plotRot = plotRot == null ? cog : n360(plotRot + n180(cog - plotRot) * 0.3);
+  if (head() != null) plotRot = plotRot == null ? head() : n360(plotRot + n180(head() - plotRot) * 0.3);
   const o = pts[0], rotA = S.plotUp === 'wind' ? S.wind : S.plotUp === 'boat' ? (plotRot ?? S.wind) : 0, phi = rad(rotA);
   const rot = v => ({ x: v.x * Math.cos(phi) - v.y * Math.sin(phi), y: v.x * Math.sin(phi) + v.y * Math.cos(phi) });
   const P = pts.map(p => rot(toXY(p, o)));
@@ -977,10 +1057,11 @@ function drawPlot(cv, opt = {}) {
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const mn = opt.min || 150;
   // on the race map keep a clear strip on the left for the point-of-sail dial, so it never covers buoys
-  const R0 = Math.max(40, Math.min(72, Math.min(W, H) * 0.11)), res = opt.dial ? 2 * R0 + 56 : 0;
-  const k = Math.min((W - 90 - res) / Math.max(x1 - x0, mn), (H - 130) / Math.max(y1 - y0, mn));
-  const xm = W / 2 + res / 2;
-  const scr = p => { const v = rot(toXY(p, o)); return { x: xm + (v.x - cx) * k, y: H / 2 + 14 - (v.y - cy) * k }; };
+  const tall = opt.dial && H > W * 1.3;
+  const R0 = Math.max(40, Math.min(72, Math.min(W, H) * (tall ? 0.15 : 0.11))), res = opt.dial && !tall ? 2 * R0 + 56 : 0, resB = tall ? 2 * R0 + 84 : 0;
+  const k = Math.min((W - 90 - res) / Math.max(x1 - x0, mn), (H - 130 - resB) / Math.max(y1 - y0, mn));
+  const xm = W / 2 + res / 2, ym = H / 2 + 14 - resB / 2;
+  const scr = p => { const v = rot(toXY(p, o)); return { x: xm + (v.x - cx) * k, y: ym - (v.y - cy) * k }; };
   cv._tf = { o, phi, cx, cy, k, W, H };
   const dirV = b => { const a = rad(b - rotA); return { x: Math.sin(a), y: -Math.cos(a) }; };
 
@@ -1047,10 +1128,16 @@ function drawPlot(cv, opt = {}) {
   drawMarks();
   // wind arrow + north
   if (opt.dial) {
+    if (tall) {
+      ctx.fillStyle = '#fff'; ctx.fillRect(3, H - resB, W - 6, resB - 3);
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(8, H - resB); ctx.lineTo(W - 8, H - resB); ctx.stroke();
+      drawPosDial(ctx, R0 + 40, H - resB + R0 + 32, R0, 0, { x: W * 0.72, y: H - resB + 20 });
+    } else {
     ctx.fillStyle = '#fff'; ctx.fillRect(3, 24, res - 6, H - 30);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(res, 30); ctx.lineTo(res, H - 8); ctx.stroke();
     const topY = Math.max(30, H / 2 - R0 - 120), cyD = Math.min(H - R0 - 66, topY + R0 * 0.6 + 50 + R0 + 30);
     drawPosDial(ctx, res / 2, cyD, R0, topY);
+    }
     ctx.fillStyle = '#000'; ctx.font = '900 14px system-ui'; ctx.textAlign = 'left'; ctx.fillText('WIND ' + fmtDeg(S.wind) + '°', 8, 16);
   } else {
     const wd = dirV(S.wind + 180), ax = 40, ay = 46;
@@ -1075,9 +1162,9 @@ function drawPlot(cv, opt = {}) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 17px system-ui';
   ctx.fillText('N', nx0 + nd.x * (L2 + 15), ny0 + nd.y * (L2 + 15)); ctx.textBaseline = 'alphabetic';
   // scale bar
-  const m100 = 100 * k, sx0 = opt.dial ? W - 12 - m100 : 10; ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
-  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx0, H - 12); ctx.lineTo(sx0 + m100, H - 12); ctx.stroke();
-  ctx.font = '800 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText('100 m', sx0 + 2, H - 18);
+  const m100 = 100 * k, sx0 = opt.dial ? W - 12 - m100 : 10, sy0 = H - 12 - resB; ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx0 + m100, sy0); ctx.stroke();
+  ctx.font = '800 13px system-ui'; ctx.textAlign = 'left'; ctx.fillText('100 m', sx0 + 2, sy0 - 6);
 }
 
 /* ---------- rendering ---------- */
@@ -1132,11 +1219,19 @@ function renderRace() {
     d = dist(pos, tgt); b = brg(pos, tgt);
     if (leg.type === 'finish') { const lc = lineCalc(); if (lc) d = Math.abs(lc.d); }
     if (moving()) { diff = n180(b - cog); vmg = sog * Math.cos(rad(diff)); }
+    else if (compassOK()) diff = n180(b - CMP.hdg);
   }
-  const [dv, du] = fmtDist(d); setT('vDist', dv); setT('uDist', du);
-  setT('vBrg', fmtDeg(b));
+  const [dv, du] = fmtDist(d); setT('vDist', dv); setT('uDist', du + (b != null ? ' · brg ' + fmtDeg(b) + '°' : ''));
   setT('vSog', sog == null ? '--' : (sog * KN).toFixed(1));
-  setT('vCog', moving() ? fmtDeg(cog) : '---');
+  if (compassOK()) { setT('lHdg', 'HEADING (compass)'); setT('vHdg', fmtDeg(CMP.hdg)); setT('uHdg', 'COG ' + (moving() ? fmtDeg(cog) + '°' : '––')); }
+  else { setT('lHdg', 'COG (GPS)'); setT('vHdg', moving() ? fmtDeg(cog) : '---'); setT('uHdg', '°'); }
+  if (heelOK()) {
+    const h = CMP.heel, ah = Math.abs(h);
+    setT('vHeel', String(Math.round(ah))); setT('uHeel', ah < 1 ? '° flat' : '° ' + (h < 0 ? 'to stbd' : 'to port'));
+    $('#tHeel').classList.toggle('inv', ah > S.heelWarn);
+    if (ah > S.heelWarn && !heelWas) { beep(500, 250); buzz([150]); }
+    heelWas = ah > S.heelWarn;
+  } else { setT('vHeel', '--'); setT('uHeel', S.demo ? 'not in demo' : 'no sensor'); $('#tHeel').classList.remove('inv'); }
   setT('vVmg', vmg == null ? '--' : (vmg * KN).toFixed(1));
   const [tl, tv, inv] = timerText(); setT('lTime', tl); setT('vTime', tv); $('#tTime').classList.toggle('inv', inv);
   setT('steer', diff == null ? (tgt ? (moving() ? 'Mark —' : 'Mark –– (slow)') : '—') : Math.abs(diff) < 3 ? '▲ AHEAD' : diff < 0 ? `◀ ${Math.round(-diff)}°  Mark` : `Mark  ${Math.round(diff)}° ▶`);
@@ -1149,7 +1244,7 @@ function renderRace() {
   // one beep when the boat goes into the no-go zone
   if (ps && ps.nogo && !noGoWas) { beep(400, 350); buzz([200]); }
   noGoWas = !!(ps && ps.nogo);
-  const t = tactics(b); setT('tac', t.text);
+  const t = tactics(b); setT('tac', t.text + (racing() ? ` · T${RUN.tacks || 0} G${RUN.gybes || 0}` : ''));
   if (!pre) renderLH(); $('#tac').classList.toggle('inv', !!t.alert);
   setT('vWind', fmtDeg(S.wind) + '°');
   const eb = $('#estBtn');
@@ -1273,7 +1368,8 @@ function buildCourse() { // race type settings (on the Setup tab)
 function buildSetup() {
   $('#sWind').value = Math.round(S.wind); $('#sUp').value = S.up; $('#sDown').value = S.downTWA;
   $('#sRad').value = S.radius; $('#sCd').value = String(S.cdMin); $('#sBoat').value = S.boat;
-  $('#sBeep').checked = S.beeps; $('#sPlot').value = S.plotUp; $('#sDemo').checked = S.demo; $('#sSimSpd').value = String(S.simSpeed || 1);
+  $('#sBeep').checked = S.beeps; $('#sPlot').value = S.plotUp; $('#sDemo').checked = S.demo; $('#sComp').checked = S.useCompass; $('#sHeelW').value = S.heelWarn;
+  setT('compInfo', 'Compass offset ' + Math.round(S.compOff || 0) + '° · heel zero ' + (S.heelZero == null ? 'not set' : S.heelZero.toFixed(1) + '°')); $('#sSimSpd').value = String(S.simSpeed || 1);
 }
 function showTab(t) {
   activeTab = t;
@@ -1371,6 +1467,20 @@ async function sensCopy() {
   catch (e) { toast('Could not copy – take a screenshot instead'); }
 }
 
+/* ---------- swipe on the race screen (phone) ---------- */
+(function () {
+  let x0 = null, y0 = null;
+  const el = $('#tab-race');
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
+  el.addEventListener('touchend', e => {
+    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 80 && Math.abs(dx) > Math.abs(dy) * 1.5 && window.innerWidth <= 560) {
+      const big = el.classList.contains('bigmap');
+      if ((dx < 0 && !big) || (dx > 0 && big)) { el.classList.toggle('bigmap'); setT('bigMapBtn', el.classList.contains('bigmap') ? '⤡ Numbers' : '⤢ Big map'); setTimeout(render, 50); }
+    }
+  }, { passive: true });
+})();
+
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -1400,6 +1510,14 @@ document.addEventListener('click', e => {
       startCountdown(30); showTab('race'); toast('Demo race – start in 30 seconds');
       break;
     case 'sensCheck': sensStart(); break;
+    case 'compAlign':
+      if (CMP.raw == null) { toast('No compass reading'); break; }
+      if (!moving() || sog < 1) { toast('Sail in a straight line at over 2 knots first'); break; }
+      S.compOff = Math.round(n180(cog - CMP.raw)); CMP.hdg = null; save(); buildSetup(); toast('Compass aligned (offset ' + S.compOff + '°)'); break;
+    case 'compReset': S.compOff = 0; CMP.hdg = null; save(); buildSetup(); toast('Compass offset reset'); break;
+    case 'heelZero':
+      if (CMP.heelRaw == null) { toast('No tilt sensor reading'); break; }
+      S.heelZero = +CMP.heelRaw.toFixed(1); save(); buildSetup(); toast('Heel zeroed'); break;
     case 'sensCopy': if (!SENS.on) sensStart(); sensCopy(); break;
     case 'mkOrder': mkShow('ord'); buildOrdPad(); break;
     case 'ordAdd': { const q = seq().map(l => l.i + 1); q.push(i + 1); S.course.text = q.join('-'); save(); beep(1200, 60); renderStrips(); break; }
@@ -1478,6 +1596,8 @@ document.addEventListener('change', e => {
     case 'sBeep': S.beeps = t.checked; ensureAudio(); beep(1000, 150); break;
     case 'sPlot': S.plotUp = t.value; break;
     case 'sSimSpd': S.simSpeed = +t.value || 1; break;
+    case 'sComp': S.useCompass = t.checked; break;
+    case 'sHeelW': S.heelWarn = Math.min(40, Math.max(5, +t.value || 15)); break;
     case 'sDemo':
       S.demo = t.checked;
       if (!S.demo && S.realBackup) { S.marks = S.realBackup.marks; S.line = S.realBackup.line; S.course = S.realBackup.course; S.realBackup = null; RUN = clone(RUNDEF); saveRun(); }
