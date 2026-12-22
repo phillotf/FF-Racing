@@ -439,6 +439,23 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
 @media (orientation:landscape) and (min-width:900px){ .windov{gap:10px} .wobtn{min-width:80px;min-height:80px;font-size:32px !important} .wobig #owVal{font-size:90px} .wom{min-height:84px;font-size:24px} .wom small{font-size:15px} .woset{font-size:22px} .wofcv b{font-size:38px} }
 @media (max-width:560px){ .wobtn{min-width:0;flex:none;width:52px;font-size:21px !important;padding:4px} .wobig #owVal{font-size:52px} .wohead{gap:4px} }
 @media (max-width:560px) and (orientation:portrait){ #tab-race .maprow .b,#tab-race .crow .b{font-size:14px;padding:6px 3px} }
+
+/* ===== wind strip on map and compass pages ===== */
+.wstrip{display:flex;gap:6px;align-items:stretch;margin:6px 0 0}
+.wsb{min-width:70px;min-height:56px;font-size:26px !important}
+.wsmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:2px 6px;min-height:56px}
+.wsmid.est{background:#000;color:#fff}
+.wsl{font-size:12px;font-weight:900;letter-spacing:.05em}
+.wsv{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+.wss{font-size:12px;font-weight:800}
+#tab-race:not(.bigmap) .colR .wstrip{display:none}
+#tab-race.cmpPage #cmpView .wstrip{margin:0}
+@media (orientation:landscape){
+  #tab-race.cmpPage #cmpView{grid-template-rows:auto 1fr auto auto auto}
+  #tab-race.cmpPage canvas.rose{grid-row:1 / span 5}
+  #tab-race.cmpPage #cmpView .wstrip{grid-column:2;grid-row:4}
+  #tab-race.cmpPage .crow{grid-row:5}
+}
 </style>
 </head>
 <body>
@@ -502,7 +519,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   </div>
   <div class="windrow">
     <button class="b wbtn" data-act="w-5">−5</button>
-    <span class="wv" id="wvBox" data-act="windOpen">WIND <span id="vWind">---°</span><small id="fcTxt"></small><small id="estTxt"></small></span>
+    <span class="wv" id="wvBox" data-act="windOpen">WIND ⚙ <span id="vWind">---°</span><small id="fcTxt"></small><small id="estTxt"></small></span>
     <button class="b wbtn" data-act="w+5">+5</button>
     <button class="b wbtn mapbtn" data-act="pageNext">MAP ›</button>
   </div>
@@ -525,10 +542,14 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
     </div>
   </div>
   <canvas id="plotRace" class="plot" data-act="plotMode"></canvas>
+  <div class="wstrip">
+    <button class="b wsb" data-act="w-5">−5</button>
+    <button class="b wsmid" data-act="windOpen"><span class="wsl">WIND ⚙</span><span class="wsv">---°</span><span class="wss">tap to recalibrate</span></button>
+    <button class="b wsb" data-act="w+5">+5</button>
+  </div>
   <div class="row maprow">
     <button class="b grow" data-act="goFinish" id="goFinBtn">Go to finish</button>
     <button class="b grow" data-act="finishHint" id="finBtn">Hold to finish</button>
-    <button class="b grow" data-act="windOpen" id="mapWindBtn">WIND</button>
     <button class="b grow" data-act="pageNext" id="bigMapBtn">⤢ MAP</button>
   </div>
  </div>
@@ -547,9 +568,13 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
       <div class="hbtrack"><div class="hbwarn hbWL"></div><div class="hbwarn hbWR"></div><div class="hbfill"></div><div class="hbmid"></div>
         <span class="hbend l">PORT</span><span class="hbend r">STBD</span></div>
     </div>
+  <div class="wstrip">
+    <button class="b wsb" data-act="w-5">−5</button>
+    <button class="b wsmid" data-act="windOpen"><span class="wsl">WIND ⚙</span><span class="wsv">---°</span><span class="wss">tap to recalibrate</span></button>
+    <button class="b wsb" data-act="w+5">+5</button>
+  </div>
   <div class="row crow">
-    <button class="b grow" data-act="lhRef">Lock heading</button>
-    <button class="b grow" data-act="windOpen" id="cmpWindBtn">WIND</button>
+    <button class="b grow" data-act="lhRef">Lock heading (lift/header)</button>
     <button class="b grow" data-act="pageNext" id="cmpNext">NUMBERS ›</button>
   </div>
  </div>
@@ -1581,6 +1606,16 @@ function renderHeel() {
   if (over && !heelWas) { beep(500, 250); buzz([150]); }
   heelWas = over;
 }
+function renderWindStrips(sg) {
+  const fcOk = S.fc && Date.now() - S.fc.t < 3 * 3600000;
+  const sub = sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : fcOk ? Math.round(S.fc.spd) + ' kn G' + Math.round(S.fc.gust) + ' · tap to recalibrate' : 'tap to recalibrate';
+  document.querySelectorAll('.wstrip').forEach(w => {
+    const v = w.querySelector('.wsv'), t = w.querySelector('.wss'), m = w.querySelector('.wsmid');
+    if (v.textContent !== fmtDeg(S.wind) + '°') v.textContent = fmtDeg(S.wind) + '°';
+    if (t.textContent !== sub) t.textContent = sub;
+    m.classList.toggle('est', !!sg);
+  });
+}
 // one clear instruction for the helm
 function heroCalc(leg, tgt, b, diff) {
   if (!leg) return { main: 'SET THE COURSE', sub: 'PRE-RACE tab → COURSE ✎ SET', level: 'warn' };
@@ -1650,7 +1685,7 @@ function renderRace() {
     setT('mnL1', 'TO LINE'); setT('mn1', ld); setT('mnL2', 'BURN'); setT('mn2', burn);
     setT('mnL3', 'SPEED'); setT('mn3', sp); setT('mnL4', 'FAV END'); setT('mn4', fv);
     $('#mnT3').classList.remove('inv');
-    renderSidePages(mt, ocs, true); renderHeel();
+    renderSidePages(mt, ocs, true); renderHeel(); renderWindStrips(windSuggestion()); renderFc();
     if (racePage !== 2) drawPlot($('#plotRace'), { dial: true });
     return;
   }
@@ -1696,6 +1731,7 @@ function renderRace() {
   renderSidePages(h.main, h.level === 'act', false);
   renderLH();
   const sg = windSuggestion();
+  renderWindStrips(sg);
   setT('estTxt', sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : '');
   $('#fcTxt').style.display = sg ? 'none' : '';
   $('#wvBox').classList.toggle('est', !!sg);
