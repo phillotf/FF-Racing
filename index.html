@@ -456,6 +456,12 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   #tab-race.cmpPage #cmpView .wstrip{grid-column:2;grid-row:4}
   #tab-race.cmpPage .crow{grid-row:5}
 }
+
+.woconf{border:3px solid #000;border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.woconf b{font-size:24px;font-weight:900}
+.woconf span{font-size:14px;font-weight:700}
+.woconf.shifty,.woconf.check{background:#000;color:#fff}
+.woset small{display:block;font-size:12px;font-weight:700}
 </style>
 </head>
 <body>
@@ -729,7 +735,7 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
   <h2>How to use</h2>
   <div class="help">
     <p><b>1. Buoys:</b> as you pass a buoy, tap its number on the PRE-RACE tab (the position is taken at that moment), then tap GREEN or RED. Tapping a saved buoy again moves it to where you are; that screen also has “Delete buoy”. Buoys stay saved for all the day's races. “Clear all buoys…” deletes them all (it asks first).</p>
-    <p><b>2. Wind:</b> on PRE-RACE tap the WIND box (✎ SET). Three ways: <b>Bow into the wind</b> – luff head to wind (or point the back of the phone at the wind) and tap; <b>Tack method</b> – sail close-hauled on starboard and tap, tack, sail close-hauled on port and tap: the wind is halfway between and your real tacking angle is saved too (the most accurate); <b>Forecast</b> – needs internet, a starting point only. During the race tap the WIND box (or WIND on the map/compass page): −5/−2/+2/+5, <b>I'm close-hauled now</b>, <b>head to wind now</b>, or <b>use</b> the wind worked out from your last two tacks. Tick <b>AUTO</b> to let the app follow shifts from your tacks by itself. The forecast wind strength (knots and gusts) shows under the wind and refreshes every 15 minutes when there is internet.</p>
+    <p><b>2. Wind:</b> on PRE-RACE tap the WIND box (✎ SET). Three ways: <b>Bow into the wind</b> – luff head to wind (or point the back of the phone at the wind) and tap; <b>Tack method</b> – sail close-hauled on starboard and tap, tack, sail close-hauled on port and tap: the wind is halfway between and your real tacking angle is saved too (the most accurate); <b>Forecast</b> – needs internet, a starting point only. During the race tap the WIND box (or WIND on the map/compass page): −5/−2/+2/+5, <b>I'm close-hauled now</b>, <b>head to wind now</b>, or <b>use</b> the wind worked out from your last two tacks. The wind you set is always the starting point: the app then learns from your steady close-hauled legs (it ignores each tack until you are up to speed again) and shows how sure it is – <b>SET BY YOU</b>, <b>1 TACK</b>, <b>LOCKED ✓</b>, <b>CHECK</b> (your tacks say something different – tap USE) or <b>SHIFTY ±8°</b> (swinging back and forth), with the range over the last 15 minutes. Tick <b>AUTO</b> to let it follow persistent shifts by itself: small differences are followed gradually, big jumps only if they hold over two tacks, and it ignores oscillations. If the compass disagrees badly with the GPS course it shows COMPASS ? and uses GPS instead. The forecast wind strength (knots and gusts) shows under the wind and refreshes every 15 minutes when there is internet.</p>
     <p><b>3. Course:</b> on MARKS tap the COURSE box (✎ SET) and tap the buoys in the order from the board. The order shows on the Race screen with the next buoy ringed. Choose Timed or Pursuit at the top of Setup. The course repeats until the time is up.</p>
     <p><b>4. Start:</b> on the PRE-RACE tab tap <b>⚑ PIN END</b> and <b>⚑ BOAT END</b> as you sail past each end of the line. The START tab is just the countdown: press Start on the 5‑minute signal and use “Sync to minute” on each signal. The Race screen then shows the countdown, distance to the line and time to burn, and switches to racing at 0:00. In a pursuit race the countdown runs to your own start.</p>
     <p><b>5. Racing:</b> the big box under the buoy name tells you what to do now: <b>TACK NOW</b> / <b>GYBE NOW</b> (black, with a double beep), <b>PINCHING ▸ BEAR AWAY</b> or <b>FOOTING ▸ HEAD UP</b> on a beat, <b>TOO HIGH / TOO LOW</b> on a run, and <b>◀ 9° TO BUOY</b> on a reach. Under it are the four key numbers (distance, speed, time left, VMG with time to the buoy), then heading, heel, wind angle and tack count. The buoy moves on by itself when you round it; ◀ ▶ correct it. Swipe left or right to go round the three race pages: numbers → map (with the key numbers and heel along the top) → big compass → back to numbers. When the wind box turns black, tap it to use the wind direction worked out from your course.</p>
@@ -758,7 +764,8 @@ canvas.rose{width:100%;display:block;border:3px solid #000;border-radius:10px;ba
     <button class="b wom" data-act="owCH">▲ I'M CLOSE-HAULED NOW<small id="owCHS">sail your best upwind angle, then tap</small></button>
     <button class="b wom" data-act="owHTW">🧭 HEAD TO WIND NOW<small>luff into the wind, then tap</small></button>
   </div>
-  <div class="set woset"><span>AUTO: follow the wind from my tacks</span><input id="owAuto" type="checkbox"></div>
+  <div class="woconf"><b id="owConf">SET BY YOU</b><span id="owRange">no estimate yet – it starts from the wind you set and learns from your tacks</span></div>
+  <div class="set woset"><span>AUTO: follow persistent shifts from my tacks<small>small changes followed gradually · big jumps only if they hold over two tacks</small></span><input id="owAuto" type="checkbox"></div>
   <div class="wofc">
     <div class="wofcv"><span class="wdl">FORECAST WIND</span><b id="owFcV">--</b><small id="owFcS">tap ↻ (needs internet)</small></div>
     <button class="b" data-act="owFc">↻</button>
@@ -853,8 +860,15 @@ window.addEventListener('devicemotion', e => {
   const n = Math.hypot(CMP.gx, CMP.gy, CMP.gz) || 9.81;
   CMP.heelRaw = deg(Math.asin(Math.max(-1, Math.min(1, across / n))));
   CMP.heel = CMP.heelRaw - (S.heelZero || 0); CMP.gt = Date.now();
+  const r = e.rotationRate;
+  if (r && (r.alpha != null || r.gamma != null)) {
+    // project the rotation (deg/s about the phone's x, y, z) onto 'up' to get the boat's turn rate
+    const w = ((r.beta || 0) * CMP.gx + (r.gamma || 0) * CMP.gy + (r.alpha || 0) * CMP.gz) / n, ky = 1 - Math.exp(-dtM / 0.4);
+    CMP.yaw = CMP.yaw == null ? w : CMP.yaw + (w - CMP.yaw) * ky; CMP.yt = nowM;
+  }
 });
-const compassOK = () => S.useCompass && CMP.hdg != null && Date.now() - CMP.t < 3000;
+const gyroOK = () => CMP.yt && Date.now() - CMP.yt < 2000;
+const compassOK = () => S.useCompass && CMP.hdg != null && Date.now() - CMP.t < 3000 && Date.now() - (CMP.bad || 0) > 60000;
 const heelOK = () => CMP.heel != null && Date.now() - CMP.gt < 3000;
 // the boat's heading: compass if we have one, otherwise GPS course when moving
 const head = () => (moving() && sog > 1.0) ? cog : compassOK() ? CMP.hdg : (moving() ? cog : null);
@@ -866,7 +880,8 @@ function saveRun() { try { localStorage.setItem('ffrace_run', JSON.stringify(RUN
 let pos = null, sog = null, cog = null, hist = [], lastFix = 0;
 let avgJob = null, zone = { in: false, min: 1e9 }, prevLineD = null;
 let tackHist = [], tackSide = null, estWind = null, tackCounted = null, tackPend = { side: null };
-let chMean = { S: null, P: null }, windAutoLast = 0;   // steady close-hauled heading on each tack (for the tack method during the race)
+/* wind estimator: starts from the wind you set, then learns from steady close-hauled legs */
+const WE = { lastD: null, legs: [], cur: null, lastTurn: 0, preSog: null, steadySog: null, lastCog: null, lastT: 0, est: [], manualT: Date.now(), pend: null, div: 0, divSince: 0, nid: 1 };
 let activeTab = 'race', lastSec = null, toastT = null;
 
 /* ---------- course ---------- */
@@ -989,16 +1004,8 @@ function feed(f) {
     } else tackPend = { side: null };
     tackHist.push({ t: f.t, c: cog });
     while (tackHist.length && f.t - tackHist[0].t > 120000) tackHist.shift();
-    // steady part of this tack (skip the first 15 s after a tack) while sailing upwind
-    if (Math.abs(n180(cog - S.wind)) < 85 && tackHist.length > 1) {
-      const t0 = tackHist[0].t, st = tackHist.filter(q => q.t - t0 > 15000);
-      if (st.length >= 10 && st[st.length - 1].t - st[0].t >= 12000) {
-        let sx = 0, sy = 0; for (const q of st) { sx += Math.sin(rad(q.c)); sy += Math.cos(rad(q.c)); }
-        chMean[tackSide] = { h: n360(deg(Math.atan2(sx, sy))), t: f.t };
-        windAutoFollow();
-      }
-    }
   }
+  if (cog != null && sog != null) { weSample(f); compassCheck(f); }
   render();
 }
 function autoAdvance() {
@@ -1608,7 +1615,8 @@ function renderHeel() {
 }
 function renderWindStrips(sg) {
   const fcOk = S.fc && Date.now() - S.fc.t < 3 * 3600000;
-  const sub = sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : fcOk ? Math.round(S.fc.spd) + ' kn G' + Math.round(S.fc.gust) + ' · tap to recalibrate' : 'tap to recalibrate';
+  const cf = windConf(), cbad = S.useCompass && CMP.bad && Date.now() - CMP.bad < 60000;
+  const sub = sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : (cbad ? 'COMPASS ? · ' : '') + cf.txt + (fcOk ? ' · ' + Math.round(S.fc.spd) + ' kn G' + Math.round(S.fc.gust) : '');
   document.querySelectorAll('.wstrip').forEach(w => {
     const v = w.querySelector('.wsv'), t = w.querySelector('.wss'), m = w.querySelector('.wsmid');
     if (v.textContent !== fmtDeg(S.wind) + '°') v.textContent = fmtDeg(S.wind) + '°';
@@ -1732,8 +1740,9 @@ function renderRace() {
   renderLH();
   const sg = windSuggestion();
   renderWindStrips(sg);
-  setT('estTxt', sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : '');
-  $('#fcTxt').style.display = sg ? 'none' : '';
+  const cfN = windConf();
+  setT('estTxt', sg ? 'shift? ' + fmtDeg(sg.w) + '° ▸' : cfN.k === 'SHIFTY' ? cfN.txt : '');
+  $('#fcTxt').style.display = (sg || cfN.k === 'SHIFTY') ? 'none' : '';
   $('#wvBox').classList.toggle('est', !!sg);
   renderFc(); renderWindOv();
   if (racePage !== 2) drawPlot($('#plotRace'), { dial: true });
@@ -1901,24 +1910,111 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => e.classList.add('hidden'), 3000);
 }
 // wind from the last steady close-hauled heading on each tack: halfway between them
+// one GPS sample into the estimator
+function weSample(f) {
+  const now = f.t;
+  // turning? gyro turn rate if the phone has one, otherwise how fast the GPS course is changing
+  let yaw = 0;
+  if (gyroOK()) yaw = Math.abs(CMP.yaw);
+  else if (WE.lastCog != null && now > WE.lastT) yaw = Math.abs(n180(cog - WE.lastCog)) / Math.max(0.5, (now - WE.lastT) / 1000);
+  WE.lastCog = cog; WE.lastT = now;
+  if (yaw > 8) {                                   // a tack, gybe or mark rounding is happening
+    if (now - WE.lastTurn > 3000) WE.preSog = WE.steadySog;
+    WE.lastTurn = now; weEnd(); return;
+  }
+  // settled = a few seconds after the turn AND speed back to ~85% of what it was (or 12 s, whichever first)
+  const since = now - WE.lastTurn;
+  if (since < 4000 || (WE.preSog && sog < 0.85 * WE.preSog && since < 12000)) return;
+  const twa = n180(cog - S.wind), side = twa < 0 ? 'S' : 'P';
+  if (!(sog > 1.0 && (f.acc == null || f.acc <= 15) && Math.abs(twa) < 80)) { weEnd(); return; }
+  WE.steadySog = WE.steadySog == null ? sog : WE.steadySog * 0.9 + sog * 0.1;
+  if (WE.cur && WE.cur.side !== side) weEnd();
+  if (!WE.cur) WE.cur = { id: WE.nid++, side, t0: now, sx: 0, sy: 0, n: 0 };
+  const c = WE.cur; c.sx += Math.sin(rad(cog)); c.sy += Math.cos(rad(cog)); c.n++; c.t1 = now;
+  if (c.t1 - c.t0 >= 15000 && now - (c.pub || 0) >= 10000) { wePublish(c, false); c.pub = now; }
+}
+function weEnd() {
+  const c = WE.cur; WE.cur = null;
+  if (c && c.t1 - c.t0 >= 15000) wePublish(c, true);
+}
+// a steady leg: mean heading, how steady it was, how long
+function wePublish(c, final) {
+  const R = Math.hypot(c.sx, c.sy) / c.n, h = n360(deg(Math.atan2(c.sx, c.sy)));
+  const std = deg(Math.sqrt(Math.max(0, -2 * Math.log(Math.min(1, Math.max(1e-6, R))))));
+  const leg = { id: c.id, side: c.side, h, std, dur: c.t1 - c.t0, t: c.t1 };
+  const k = WE.legs.findIndex(l => l.id === c.id);
+  if (k >= 0) WE.legs[k] = leg; else WE.legs.push(leg);
+  WE.legs = WE.legs.filter(l => Date.now() - l.t < 12 * 60000);
+  if (final) {
+    const tw = tackWind();
+    if (tw) { WE.est.push({ w: tw.w, t: Date.now() }); WE.est = WE.est.filter(e => Date.now() - e.t < 20 * 60000); }
+    weAuto();
+  }
+}
+// weighted mean heading of the last legs on one tack (since you last set the wind)
+function weSide(side) {
+  const now = Date.now(), L = WE.legs.filter(l => l.side === side && now - l.t < 8 * 60000 && l.t >= WE.manualT).slice(-2);
+  if (!L.length) return null;
+  let sx = 0, sy = 0, wt = 0;
+  for (const l of L) { const k = (l.dur / 1000) / (1 + l.std / 4); sx += Math.sin(rad(l.h)) * k; sy += Math.cos(rad(l.h)) * k; wt += k; }
+  return { h: n360(deg(Math.atan2(sx, sy))), t: L[L.length - 1].t, wt };
+}
+// wind = halfway between the steady starboard and port close-hauled headings
 function tackWind() {
-  const a = chMean.S, b = chMean.P, now = Date.now();
-  if (!a || !b || now - a.t > 6 * 60000 || now - b.t > 6 * 60000) return null;
-  const ang = n180(b.h - a.h);
-  if (ang < 60 || ang > 120) return null;
-  return { w: n360(a.h + ang / 2), ang };
+  const a = weSide('S'), b = weSide('P'); if (!a || !b) return null;
+  const ang = n180(b.h - a.h); if (ang < 60 || ang > 120) return null;
+  return { w: n360(a.h + ang / 2), ang, t: Math.max(a.t, b.t) };
+}
+// how much the wind is swinging: the wind each steady leg implies (heading ± half your tacking angle), last 15 minutes
+function windRange() {
+  const tw = tackWind(), half = tw ? tw.ang / 2 : S.up;
+  const L = WE.legs.filter(l => Date.now() - l.t < 15 * 60000 && l.t >= WE.manualT);
+  if (L.length < 3) return null;
+  const seq = L.map(l => n180((l.side === 'S' ? l.h + half : l.h - half) - S.wind));   // oldest first
+  const rel = seq.slice().sort((x, y) => x - y);
+  const med = rel.length % 2 ? rel[(rel.length - 1) / 2] : (rel[rel.length / 2 - 1] + rel[rel.length / 2]) / 2;
+  // swinging back and forth (oscillating) or one-way (persistent)? count how often it crosses the middle
+  let flips = 0, last = 0; for (const x of seq) { const sg = Math.abs(x - med) < 2 ? 0 : Math.sign(x - med); if (sg && last && sg !== last) flips++; if (sg) last = sg; }
+  const trend = seq[seq.length - 1] - seq[0];
+  return { lo: n360(S.wind + rel[0]), hi: n360(S.wind + rel[rel.length - 1]), med: n360(S.wind + med), spread: rel[rel.length - 1] - rel[0], n: L.length, osc: flips >= 2, trend };
+}
+function windConf() {
+  const tw = tackWind(), r = windRange();
+  if (CMP.bad && Date.now() - CMP.bad < 60000 && S.useCompass) { /* reported separately */ }
+  if (r && r.spread > 12 && r.osc) return { k: 'SHIFTY', txt: 'SHIFTY ±' + Math.round(r.spread / 2) + '°' };
+  if (tw) { const d = Math.abs(n180(tw.w - S.wind)); return d < 5 ? { k: 'LOCKED', txt: 'LOCKED ✓' } : { k: 'CHECK', txt: 'CHECK' }; }
+  if (weSide('S') || weSide('P')) return { k: 'ONE', txt: '1 TACK – tack to confirm' };
+  return { k: 'SET', txt: 'SET BY YOU' };
 }
 function windSuggestion() {
   const tw = tackWind();
-  if (tw && Math.abs(n180(tw.w - S.wind)) >= 3) return { w: tw.w, src: 'tacks', ang: tw.ang };
-  if (estWind != null && Math.abs(n180(estWind - S.wind)) >= 6) return { w: estWind, src: 'heading' };
+  if (tw && Math.abs(n180(tw.w - S.wind)) >= 4) return { w: tw.w, src: 'tacks', ang: tw.ang };
+  if (!tw && estWind != null && Math.abs(n180(estWind - S.wind)) >= 8) return { w: estWind, src: 'heading' };
   return null;
 }
-function windAutoFollow() {
-  if (!S.windAuto || !racing() || Date.now() - windAutoLast < 60000) return;
-  const tw = tackWind(); if (!tw || Math.abs(n180(tw.w - S.wind)) < 3) return;
-  windAutoLast = Date.now(); const old = S.wind; setWind(tw.w, true);
-  beep(1200, 120); toast('Wind shift: ' + fmtDeg(old) + '° → ' + fmtDeg(S.wind) + '° (from your tacks)');
+// AUTO: small differences are followed part of the way; a big jump only once it holds over two tack pairs
+function weAuto() {
+  if (!S.windAuto || !racing()) return;
+  const tw = tackWind(); if (!tw) return;
+  const d = n180(tw.w - S.wind), ad = Math.abs(d);
+  const same = WE.lastD != null && Math.sign(WE.lastD) === Math.sign(d) && Math.abs(WE.lastD) >= 4;
+  WE.lastD = d;
+  if (ad < 3) { WE.pend = null; return; }
+  // same direction as last time = a persistent shift: follow faster; otherwise only nudge
+  if (ad <= 8) { weApply(Math.sign(d) * Math.max(1, Math.round(ad * (same ? 0.6 : 0.3)))); WE.pend = null; return; }
+  if (WE.pend != null && Math.sign(WE.pend) === Math.sign(d) && Math.abs(WE.pend) > 5) { weApply(Math.round(d * 0.6)); WE.pend = null; }
+  else WE.pend = d;
+}
+function weApply(step) {
+  const old = S.wind; setWind(S.wind + step, true, true);
+  beep(1200, 100); toast('Wind ' + fmtDeg(old) + '° → ' + fmtDeg(S.wind) + '° (auto, from your tacks)');
+}
+// compass sanity check: if it disagrees with the GPS course by a lot for 10 s while sailing straight, stop using it for a minute
+function compassCheck(f) {
+  if (CMP.hdg == null || !S.useCompass || sog < 1.5 || (gyroOK() && Math.abs(CMP.yaw) > 4) || f.t - WE.lastTurn < 6000) { WE.divSince = 0; return; }
+  const d = Math.abs(n180(CMP.hdg - cog));
+  if (d > 30) { if (!WE.divSince) WE.divSince = f.t; else if (f.t - WE.divSince > 10000 && Date.now() - (CMP.bad || 0) > 60000) { CMP.bad = Date.now(); toast('Compass disagrees with GPS – using GPS course (try Align compass)'); } }
+  else WE.divSince = 0;
 }
 function renderWindOv() {
   const ov = $('#windOv'); if (!ov || ov.classList.contains('hidden')) return;
@@ -1928,6 +2024,12 @@ function renderWindOv() {
   if (sg) { setT('owTacksBtn', ''); tb.innerHTML = `USE ${fmtDeg(sg.w)}°<small>${sg.src === 'tacks' ? 'from your last two tacks (tacking angle ' + Math.round(sg.ang) + '°)' : 'from your heading now, using your upwind angle ' + S.up + '°'}</small>`; }
   const hh = head(); setT('owCHS', hh == null ? 'needs speed or the compass' : 'heading ' + fmtDeg(hh) + '° → wind ' + fmtDeg(n180(hh - S.wind) < 0 ? hh + S.up : hh - S.up) + '°');
   $('#owAuto').checked = !!S.windAuto;
+  const cf = windConf(), r = windRange(), tw = tackWind();
+  setT('owConf', cf.txt);
+  setT('owRange', r ? `last 15 min: ${fmtDeg(r.lo)}°–${fmtDeg(r.hi)}° · ` + (r.osc || Math.abs(r.trend) < 8 ? `middle ${fmtDeg(r.med)}°` : (r.trend > 0 ? 'veered ' : 'backed ') + Math.round(Math.abs(r.trend)) + '° (one-way shift)') + (tw ? ` · tacking angle ${Math.round(tw.ang)}°` : '')
+    : tw ? `from your last tacks: ${fmtDeg(tw.w)}° · tacking angle ${Math.round(tw.ang)}°`
+    : cf.k === 'ONE' ? 'one steady tack recorded – after your next tack it can check the wind' : 'starts from the wind you set and learns from your steady close-hauled legs');
+  const cb = document.querySelector('.woconf'); cb.classList.toggle('shifty', cf.k === 'SHIFTY'); cb.classList.toggle('check', cf.k === 'CHECK');
   renderFc();
 }
 function renderFc() {
@@ -1952,7 +2054,13 @@ async function fetchForecast(silent) {
 // keep the forecast wind strength fresh while the app is open (every 15 min, when online)
 setTimeout(() => { if (navigator.onLine !== false) fetchForecast(true); }, 4000);
 setInterval(() => { if (navigator.onLine !== false && document.visibilityState === 'visible') fetchForecast(true); }, 15 * 60000);
-function setWind(w, quiet) { S.wind = n360(Math.round(w)); save(); renderWindOv(); if (!quiet && S.plotUp === 'wind' && activeTab === 'race' && $('#windOv').classList.contains('hidden')) toast('Wind ' + fmtDeg(S.wind) + '° – map turned so the wind stays at the top'); tackHist = []; tackSide = null; lhRef = { S: null, P: null }; if (activeTab === 'setup') $('#sWind').value = S.wind; }
+function setWind(w, quiet, auto) {
+  S.wind = n360(Math.round(w)); save();
+  if (!auto) { WE.manualT = Date.now(); WE.pend = null; WE.lastD = null; WE.cur = null; tackHist = []; tackSide = null; lhRef = { S: null, P: null }; } // you set it: start learning again from here
+  renderWindOv();
+  if (!quiet && S.plotUp === 'wind' && activeTab === 'race' && $('#windOv').classList.contains('hidden')) toast('Wind ' + fmtDeg(S.wind) + '° – map turned so the wind stays at the top');
+  if (activeTab === 'setup') $('#sWind').value = S.wind;
+}
 function download(name, text, mime) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -2080,7 +2188,7 @@ document.addEventListener('click', e => {
     case 'ow-2': setWind(S.wind - 2, true); break;
     case 'ow+2': setWind(S.wind + 2, true); break;
     case 'ow+5': setWind(S.wind + 5, true); break;
-    case 'owTacks': { const sg = windSuggestion(); if (sg) { setWind(sg.w, true); beep(1300, 120); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break; }
+    case 'owTacks': { const sg = windSuggestion(); if (sg) { setWind(sg.w, true, sg.src === 'tacks'); beep(1300, 120); toast('Wind set to ' + fmtDeg(S.wind) + '°'); } break; }
     case 'owCH': {
       const hh = head(); if (hh == null) { toast('Needs boat speed or the compass'); break; }
       setWind(n180(hh - S.wind) < 0 ? hh + S.up : hh - S.up, true); beep(1300, 120); toast('Wind set to ' + fmtDeg(S.wind) + '° from your close-hauled heading'); break;
